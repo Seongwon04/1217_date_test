@@ -21,6 +21,11 @@ from schemas import (
     classify_schema,
 )
 
+__all__ = [
+    "CardRegistry", "DraftEvent", "Pipeline", "filter_groups", "make_card_text",
+    "normalize_extract", "run_classify", "run_extract", "run_worker",
+]
+
 log = logging.getLogger("pipeline")
 
 SCHEMA_VERSION = "1.0"
@@ -69,6 +74,23 @@ class CardRegistry:
 
     def merge_ids(self, rec: CardRecord, message_ids: set[str]) -> None:
         rec.message_ids |= message_ids
+
+    def find(self, card_id: str) -> CardRecord | None:
+        return next((r for r in self.records if r.card_id == card_id), None)
+
+    def revise(
+        self, card_id: str, key: tuple[str | None, str], message_ids: set[str], signature: tuple
+    ) -> None:
+        """같은 카드의 내용이 바뀌었을 때(실시간 초안 수정) 기록을 갱신한다."""
+        rec = self.find(card_id)
+        if rec is None:
+            self.commit(card_id, key, message_ids, signature)
+            return
+        rec.key, rec.signature = key, signature
+        rec.message_ids |= message_ids
+
+    def remove(self, card_id: str) -> None:
+        self.records = [r for r in self.records if r.card_id != card_id]
 
     def commit(
         self,
@@ -195,7 +217,62 @@ def normalize_extract(ex: ExtractResult, today: date) -> DraftEvent:
     return DraftEvent(title, d, st, status, event, missing, warnings)
 
 
-# ====================================================================== 파이프라인
+# ====================================================================== PC1/PC2 호출 (묶음·실시간 공용)
+
+
+def filter_groups(
+    result: ClassifyResult, known_ids: set[str], target_ids: set[str]
+) -> list[Group]:
+    """판단 대상(messages) ID 를 하나도 포함하지 않는 그룹은 버린다.
+
+    has_event 는 남은 그룹이 있는지로 다시 계산한다(= 반환 목록이 비었는지).
+    """
+    kept: list[Group] = []
+    for g in result.groups:
+        ids = list(dict.fromkeys(i for i in g.message_ids if i in known_ids))
+        if not target_ids.intersection(ids):
+            log.info("그룹 버림(판단 대상 메시지 없음): %s", g.message_ids)
+            continue
+        kept.append(g.model_copy(update={"message_ids": ids}))
+    if result.has_event != bool(kept):
+        log.debug("has_event 재계산: %s -> %s", result.has_event, bool(kept))
+    return kept
+
+
+async def run_classify(
+    pc1: LLMClient,
+    context: list[ChatMessage],
+    messages: list[ChatMessage],
+    now_iso: str,
+    verbose: bool = False,
+) -> list[Group]:
+    all_ids = [m.id for m in context + messages]
+    payload = {
+        "now": now_iso,
+        "context": [m.model_dump() for m in context],
+        "messages": [m.model_dump() for m in messages],
+    }
+    result, raw = await pc1.complete_json(
+        PC1_SYSTEM_PROMPT, payload, "classify", classify_schema(all_ids), ClassifyResult
+    )
+    if verbose:
+        log.info("PC1 원본 응답: %s", raw)
+    return filter_groups(result, set(all_ids), {m.id for m in messages})
+
+
+async def run_extract(
+    pc2: LLMClient, messages: list[ChatMessage], now_iso: str, verbose: bool = False
+) -> ExtractResult:
+    payload = {"now": now_iso, "messages": [m.model_dump() for m in messages]}
+    ex, raw = await pc2.complete_json(
+        PC2_SYSTEM_PROMPT, payload, "extract_event", EXTRACT_SCHEMA, ExtractResult
+    )
+    if verbose:
+        log.info("PC2 원본 응답: %s", raw)
+    return ex
+
+
+# ====================================================================== 묶음 파이프라인
 
 
 class Pipeline:
@@ -260,46 +337,14 @@ class Pipeline:
     async def classify(
         self, context: list[ChatMessage], messages: list[ChatMessage]
     ) -> list[Group]:
-        all_ids = [m.id for m in context + messages]
-        payload = {
-            "now": self._now_iso(),
-            "context": [m.model_dump() for m in context],
-            "messages": [m.model_dump() for m in messages],
-        }
-        result, raw = await self.pc1.complete_json(
-            PC1_SYSTEM_PROMPT, payload, "classify", classify_schema(all_ids), ClassifyResult
-        )
-        if self.verbose:
-            log.info("PC1 원본 응답: %s", raw)
-        return self._filter_groups(result, set(all_ids), {m.id for m in messages})
-
-    @staticmethod
-    def _filter_groups(
-        result: ClassifyResult, known_ids: set[str], batch_ids: set[str]
-    ) -> list[Group]:
-        kept: list[Group] = []
-        for g in result.groups:
-            ids = list(dict.fromkeys(i for i in g.message_ids if i in known_ids))
-            if not batch_ids.intersection(ids):
-                log.info("그룹 버림(이번 묶음 메시지 없음): %s", g.message_ids)
-                continue
-            kept.append(g.model_copy(update={"message_ids": ids}))
-        # has_event 는 남은 그룹이 있는지로 다시 계산한다.
-        if result.has_event != bool(kept):
-            log.debug("has_event 재계산: %s -> %s", result.has_event, bool(kept))
-        return kept
+        return await run_classify(self.pc1, context, messages, self._now_iso(), self.verbose)
 
     # ------------------------------------------------------------------ PC2
 
     async def extract_and_build(
         self, group: Group, group_msgs: list[ChatMessage]
     ) -> dict | None:
-        payload = {"now": self._now_iso(), "messages": [m.model_dump() for m in group_msgs]}
-        ex, raw = await self.pc2.complete_json(
-            PC2_SYSTEM_PROMPT, payload, "extract_event", EXTRACT_SCHEMA, ExtractResult
-        )
-        if self.verbose:
-            log.info("PC2 원본 응답: %s", raw)
+        ex = await run_extract(self.pc2, group_msgs, self._now_iso(), self.verbose)
         if not ex.is_event:
             log.info("일정 아님(is_event=false): %s", group.message_ids)
             return None

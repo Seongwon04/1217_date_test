@@ -69,7 +69,8 @@ class LLMClient:
         self._client = httpx.AsyncClient(
             base_url=base_url.rstrip("/") + "/",
             headers=headers,
-            timeout=timeout,
+            # 응답 대기는 길게, 연결은 짧게: 서버가 꺼져 있을 때 메시지마다 오래 막히지 않도록
+            timeout=httpx.Timeout(timeout, connect=min(5.0, timeout)),
             transport=transport,
         )
 

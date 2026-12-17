@@ -73,6 +73,12 @@ class Settings:
 
     retries: int = 2
 
+    # realtime: 메시지마다 바로 처리(기본) / batch: 20초 묶음
+    mode: str = "realtime"
+    finalize_seconds: float = 5.0  # 실시간: 스레드가 이만큼 조용하면 초안 확정
+    thread_ttl_seconds: float = 600.0  # 실시간: 확정 후 이만큼 활동 없으면 스레드 닫음
+    thread_context_max: int = 10  # 실시간: PC1 context 에 넣을 스레드당 메시지 수
+
     idle_seconds: float = 20.0
     max_batch_messages: int = 50
     max_batch_seconds: float = 180.0
@@ -93,6 +99,10 @@ class Settings:
             pc2_api_key=_str("PC2_API_KEY", None),
             pc2_timeout=_float("PC2_TIMEOUT", d.pc2_timeout),
             retries=_int("LLM_RETRIES", d.retries),
+            mode=(_str("PIPELINE_MODE", d.mode) or d.mode).lower(),
+            finalize_seconds=_float("FINALIZE_SECONDS", d.finalize_seconds),
+            thread_ttl_seconds=_float("THREAD_TTL_SECONDS", d.thread_ttl_seconds),
+            thread_context_max=_int("THREAD_CONTEXT_MAX", d.thread_context_max),
             idle_seconds=_float("IDLE_SECONDS", d.idle_seconds),
             max_batch_messages=_int("MAX_BATCH_MESSAGES", d.max_batch_messages),
             max_batch_seconds=_float("MAX_BATCH_SECONDS", d.max_batch_seconds),

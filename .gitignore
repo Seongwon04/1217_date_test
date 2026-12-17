@@ -1,0 +1,6 @@
+# 비밀 값(API 키)이 들어가는 로컬 설정
+.env
+
+# Python 캐시
+__pycache__/
+*.pyc

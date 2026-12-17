@@ -1,9 +1,27 @@
 # 채팅 → 일정 추출 → 승인카드 JSON 파이프라인 (테스트용)
 
+두 가지 모드가 있습니다.
+
+**실시간 모드 (기본, `--mode realtime`)**
+```
+메시지 입력 ─▶ PC1 분류 (메시지마다 즉시, llama.cpp Qwen3.5-4B)
+                 │ 일정이면
+                 ▼
+           일정 스레드 (같은 일정의 메시지를 계속 모음)
+                 │
+                 ▼
+           PC2 추출 (스레드별, PC1 과 병렬, Strata Qwen4-35B-A3B)
+                 │
+                 ▼
+           초안 카드(draft) 즉시 출력 → 바뀌면 같은 카드 revision 갱신
+                 → 5초 동안 새 일정 메시지가 없으면 확정(pending_approval)
+```
+
+**묶음 모드 (`--mode batch`)**
 ```
 터미널 채팅 입력 → 20초 묶음(+직전 묶음 context 5개)
- → PC1 분류 (llama.cpp, Qwen3.5-4B) → has_event=false 면 종료
- → PC2 추출 (Strata, Qwen4-35B-A3B) → Pydantic 검증 / 날짜 정규화 / 중복 체크
+ → PC1 분류 → has_event=false 면 종료
+ → PC2 추출 → Pydantic 검증 / 날짜 정규화 / 중복 체크
  → 코드가 승인카드 JSON 조립 → 터미널에 출력
 ```
 
@@ -17,8 +35,9 @@ Python 3.12, 의존성은 `httpx`, `pydantic`(v2)만 사용합니다. 시간대�
 | `schemas.py` | Pydantic 모델, LLM 에 넘길 JSON 스키마(PC1 은 메시지 ID enum 동적 스키마) |
 | `prompts.py` | PC1/PC2 시스템 프롬프트 |
 | `llm.py` | OpenAI 호환 클라이언트(재시도, `<think>`/펜스 제거, 검증) |
-| `batcher.py` | 20초 묶음 처리 |
-| `pipeline.py` | PC1 → PC2 → 카드 조립, 중복/변경 판단, 워커 |
+| `batcher.py` | 20초 묶음 처리(묶음 모드) |
+| `realtime.py` | 실시간 모드: 일정 스레드, 초안 카드, 확정 타이머 |
+| `pipeline.py` | PC1/PC2 호출, 카드 조립, 중복/변경 판단, 묶음 모드 워커 |
 | `main.py` | 터미널 실행부 (`emit(card)` 를 바꾸면 출력 방식 교체) |
 | `tests/` | 서버 없이 도는 테스트 (`httpx.MockTransport`) |
 
@@ -63,18 +82,20 @@ python main.py --pc1-url http://192.168.0.11:8081/v1 --pc2-url http://192.168.0.
 
 | 인자 | 설명 |
 |---|---|
-| `--idle 초` | 마지막 채팅 후 대기 시간(기본 20초) |
+| `--mode realtime\|batch` | 실시간(기본) / 묶음 모드 |
+| `--finalize 초` | 실시간: 스레드가 조용하면 확정할 시간(기본 5초) |
+| `--idle 초` | 묶음: 마지막 채팅 후 대기 시간(기본 20초) |
 | `--pc1-url`, `--pc2-url` | 서버 base URL (`.../v1` 까지) |
 | `--pc2-model` | PC2 모델 ID (생략하면 서버 목록에서 자동 선택) |
-| `--verbose` | 묶음 내용과 PC1/PC2 원본 응답 출력 |
+| `--verbose` | PC1 입력(묶음 내용)과 PC1/PC2 원본 응답 출력 |
 | `--demo` | 예시 대화를 넣고 바로 처리한 뒤 종료 |
 
 ### 입력과 명령어
 
 - `이름: 내용` 형식으로 입력합니다. 콜론이 없으면 보낸 사람은 `나` 입니다.
 - 메시지 ID 는 `m1, m2, ...` 로 자동 부여되고, 시각은 입력 시각(KST)입니다.
-- `/flush`: 지금까지의 버퍼를 즉시 처리
-- `/quit` 또는 EOF(Windows 는 `Ctrl+Z` 후 Enter): 남은 버퍼를 처리한 뒤 종료
+- `/flush`: 실시간 모드는 초안 카드를 즉시 확정, 묶음 모드는 버퍼를 즉시 처리
+- `/quit` 또는 EOF(Windows 는 `Ctrl+Z` 후 Enter): 남은 메시지를 처리하고 초안을 확정한 뒤 종료
 - `Ctrl+C`: 남은 버퍼를 처리하지 않고 바로 종료
 
 서버가 꺼져 있어도 시작 시 경고만 출력하고, LLM 오류가 난 묶음은 실패 로그만 남긴 뒤 계속 동작합니다.
@@ -101,10 +122,14 @@ API 키를 적는다면 `.env` 를 git 등에 올리지 않도록 주의하세�
 | `PC1_API_KEY`, `PC2_API_KEY` | 없음 (있으면 `Authorization: Bearer`) |
 | `PC1_TIMEOUT`, `PC2_TIMEOUT` | 60, 180 (초) |
 | `LLM_RETRIES` | 2 |
-| `IDLE_SECONDS` | 20 |
+| `PIPELINE_MODE` | `realtime` (`batch` 가능) |
+| `FINALIZE_SECONDS` | 5 (실시간) |
+| `THREAD_TTL_SECONDS` | 600 (실시간: 확정 후 활동 없으면 스레드 닫음) |
+| `THREAD_CONTEXT_MAX` | 10 (실시간: PC1 context 에 넣을 스레드당 메시지 수) |
+| `IDLE_SECONDS` | 20 (묶음) |
 | `MAX_BATCH_MESSAGES` | 50 |
 | `MAX_BATCH_SECONDS` | 180 |
-| `CONTEXT_SIZE` | 5 |
+| `CONTEXT_SIZE` | 5 (실시간: 최근 메시지 수 / 묶음: 직전 묶음에서 가져올 수) |
 
 PowerShell 예: `$env:PC2_MODEL = "qwen4-35b-a3b"; python main.py`
 
@@ -129,3 +154,23 @@ python -m unittest discover -s tests -t . -v
   - 키가 같은데 시간·장소가 다르면 → `update_event`, `replaces_card_id` = 기존 카드
   - 키는 다르지만 메시지 ID 가 기존 카드와 겹치면 → `update_event`
   - 대체된 카드의 기록은 지웁니다. 원래 값으로 되돌리면 새 카드를 대체하는 `update_event` 가 다시 나옵니다.
+
+## 6. 실시간 모드 동작
+
+- **PC1**: 메시지마다 바로 보냅니다. context 는 최근 메시지 `CONTEXT_SIZE` 개와
+  열린 일정 스레드의 메시지(스레드당 최근 `THREAD_CONTEXT_MAX` 개)입니다.
+  그래서 일정 이야기가 한참 전에 나왔어도 PC1 이 같은 일정으로 묶을 수 있습니다.
+- **일정 스레드**: PC1 그룹의 메시지 ID 가 기존 스레드와 겹치면 그 스레드에 붙고, 아니면 새 스레드가 됩니다.
+  PC2 결과가 다른 스레드의 카드와 같은 일정(같은 날짜·제목)이면 그 스레드에 합칩니다.
+- **PC2**: 스레드별로 따로 돌아 PC1 을 막지 않습니다. PC2 가 도는 동안 메시지가 더 붙으면
+  끝난 뒤 최신 상태로 한 번만 다시 부릅니다(요청이 쌓이지 않음).
+- **카드 상태 (`status`)**
+  - `draft`: 첫 추출 결과. 내용이 바뀌면 같은 `card_id` 로 `revision` 을 올려 다시 출력합니다.
+    결과가 같으면 다시 출력하지 않습니다. 버튼은 `edit`, `dismiss` 만 있습니다.
+  - `pending_approval` / `needs_info`: 스레드에 `FINALIZE_SECONDS` 동안 새 일정 메시지가 없고
+    PC2 도 끝났을 때 확정합니다(날짜가 없으면 `needs_info`).
+  - `withdrawn`: 초안 단계에서 PC2 가 일정이 아니라고(취소 등) 판단하면 철회합니다.
+- **확정 후 변경**: 새 `card_id` 의 `update_event` 초안(`replaces_card_id` = 이전 카드)으로 다시 시작합니다.
+  확정된 카드가 취소로 보이면 경고 로그만 남깁니다(삭제 카드는 아직 없음).
+- 실시간 카드는 `schema_version` `1.1` 이고, 묶음 카드에 `revision`, `updated_at` 이 추가됩니다.
+- 서버 연결 시도는 5초까지만 기다립니다. 서버가 꺼져 있어도 메시지마다 오래 막히지 않습니다.

@@ -1,7 +1,8 @@
 """터미널 실행부.
 
 입력 형식: `이름: 내용` (콜론이 없으면 보낸 사람은 `나`)
-명령어: /flush (즉시 묶음 처리), /quit 또는 EOF (남은 버퍼 처리 후 종료)
+명령어: /flush (묶음: 즉시 처리 / 실시간: 초안 즉시 확정), /quit 또는 EOF (남은 것 처리 후 종료)
+모드: --mode realtime (기본, 메시지마다 처리) | --mode batch (20초 묶음)
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from batcher import Batcher
 from config import KST, Settings
 from llm import LLMClient
 from pipeline import Pipeline, run_worker
+from realtime import RealtimePipeline
 from schemas import ChatMessage
 
 log = logging.getLogger("main")
@@ -55,17 +57,26 @@ class MessageFactory:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="채팅 → 일정 추출 → 승인카드 JSON 테스트 파이프라인")
-    p.add_argument("--idle", type=float, help="마지막 채팅 후 대기 시간(초)")
+    p.add_argument("--mode", choices=["realtime", "batch"],
+                   help="realtime: 메시지마다 바로 처리(기본) / batch: 묶음 처리")
+    p.add_argument("--finalize", type=float, help="실시간: 스레드가 조용하면 확정할 시간(초, 기본 5)")
+    p.add_argument("--idle", type=float, help="묶음: 마지막 채팅 후 대기 시간(초, 기본 20)")
     p.add_argument("--pc1-url", help="PC1 base URL (예: http://127.0.0.1:8081/v1)")
     p.add_argument("--pc2-url", help="PC2 base URL (예: http://127.0.0.1:8080/v1)")
     p.add_argument("--pc2-model", help="PC2 모델 ID (생략하면 서버 목록에서 자동 선택)")
-    p.add_argument("--verbose", action="store_true", help="묶음 내용과 PC1 원본 응답 출력")
+    p.add_argument("--verbose", action="store_true", help="PC1 입력과 PC1/PC2 원본 응답 출력")
     p.add_argument("--demo", action="store_true", help="예시 대화를 넣고 바로 처리한 뒤 종료")
     return p.parse_args(argv)
 
 
 def build_settings(args: argparse.Namespace) -> Settings:
     s = Settings.from_env()
+    if args.mode:
+        s.mode = args.mode
+    if s.mode not in ("realtime", "batch"):
+        raise SystemExit(f"알 수 없는 모드: {s.mode} (realtime 또는 batch)")
+    if args.finalize is not None:
+        s.finalize_seconds = args.finalize
     if args.idle is not None:
         s.idle_seconds = args.idle
     if args.pc1_url:
@@ -75,6 +86,58 @@ def build_settings(args: argparse.Namespace) -> Settings:
     if args.pc2_model:
         s.pc2_model = args.pc2_model
     return s
+
+
+class BatchRunner:
+    """묶음 모드: 20초 묶음 → PC1 → PC2 → 카드."""
+
+    def __init__(self, s: Settings, pc1: LLMClient, pc2: LLMClient, verbose: bool):
+        self.queue: asyncio.Queue = asyncio.Queue()
+        self.batcher = Batcher(self.queue, s.idle_seconds, s.max_batch_messages, s.max_batch_seconds)
+        pipeline = Pipeline(pc1, pc2, context_size=s.context_size, verbose=verbose)
+        self.worker = asyncio.create_task(run_worker(self.queue, pipeline, emit))
+        self.describe = f"묶음 모드, 대기 {s.idle_seconds:g}초"
+
+    def add(self, msg: ChatMessage) -> None:
+        self.batcher.add(msg)
+
+    def flush(self) -> None:
+        self.batcher.flush_now()
+
+    async def close(self) -> None:
+        self.batcher.flush_now()
+        await self.queue.put(None)
+        await self.worker
+
+
+class RealtimeRunner:
+    """실시간 모드: 메시지마다 PC1 → 일정 스레드 → PC2 → 초안 카드 → 확정."""
+
+    def __init__(self, s: Settings, pc1: LLMClient, pc2: LLMClient, verbose: bool):
+        self.rt = RealtimePipeline(
+            pc1, pc2, emit,
+            context_size=s.context_size,
+            finalize_seconds=s.finalize_seconds,
+            thread_ttl=s.thread_ttl_seconds,
+            thread_context_max=s.thread_context_max,
+            verbose=verbose,
+        )
+        self.rt.start()
+        self.describe = f"실시간 모드, {s.finalize_seconds:g}초 조용하면 확정"
+
+    def add(self, msg: ChatMessage) -> None:
+        self.rt.submit(msg)
+
+    def flush(self) -> None:
+        self.rt.flush_now()
+
+    async def close(self) -> None:
+        await self.rt.close()
+
+
+def make_runner(s: Settings, pc1: LLMClient, pc2: LLMClient, verbose: bool):
+    cls = RealtimeRunner if s.mode == "realtime" else BatchRunner
+    return cls(s, pc1, pc2, verbose)
 
 
 async def check_servers(*clients: LLMClient) -> None:
@@ -101,20 +164,17 @@ async def amain(args: argparse.Namespace) -> None:
     try:
         await check_servers(pc1, pc2)
 
-        queue: asyncio.Queue = asyncio.Queue()
-        batcher = Batcher(queue, s.idle_seconds, s.max_batch_messages, s.max_batch_seconds)
-        pipeline = Pipeline(pc1, pc2, context_size=s.context_size, verbose=args.verbose)
-        worker = asyncio.create_task(run_worker(queue, pipeline, emit))
+        runner = make_runner(s, pc1, pc2, args.verbose)
         factory = MessageFactory()
 
         if args.demo:
             for line in DEMO_LINES:
                 msg = factory.make(line)
                 print(f"{msg.id} {msg.sender}: {msg.text}")
-                batcher.add(msg)
+                runner.add(msg)
         else:
-            print(f"채팅을 입력하세요. 형식 '이름: 내용' | /flush 즉시 처리 | /quit 종료 "
-                  f"(묶음 대기 {s.idle_seconds:g}초)", flush=True)
+            print(f"[{runner.describe}] 채팅을 입력하세요. 형식 '이름: 내용' | "
+                  f"/flush 즉시 처리 | /quit 종료", flush=True)
             while True:
                 try:
                     line = await asyncio.to_thread(input)
@@ -131,16 +191,12 @@ async def amain(args: argparse.Namespace) -> None:
                 if line == "/quit":
                     break
                 if line == "/flush":
-                    batcher.flush_now()
+                    runner.flush()
                     continue
-                msg = factory.make(line)
-                batcher.add(msg)
-                log.debug("입력 %s (버퍼 %d개)", msg.id, batcher.pending)
+                runner.add(factory.make(line))
 
-        # 남은 버퍼를 처리하고 종료한다.
-        batcher.flush_now()
-        await queue.put(None)
-        await worker
+        # 남은 메시지를 처리하고 종료한다.
+        await runner.close()
     finally:
         await pc1.aclose()
         await pc2.aclose()
