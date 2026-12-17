@@ -84,6 +84,8 @@ class Settings:
     max_batch_seconds: float = 180.0
     context_size: int = 5
 
+    web_port: int = 8000
+
     @classmethod
     def from_env(cls, env_file: str | os.PathLike | None = DEFAULT_ENV_FILE) -> "Settings":
         if env_file is not None:
@@ -107,4 +109,5 @@ class Settings:
             max_batch_messages=_int("MAX_BATCH_MESSAGES", d.max_batch_messages),
             max_batch_seconds=_float("MAX_BATCH_SECONDS", d.max_batch_seconds),
             context_size=_int("CONTEXT_SIZE", d.context_size),
+            web_port=_int("WEB_PORT", d.web_port),
         )

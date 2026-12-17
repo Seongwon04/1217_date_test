@@ -103,6 +103,7 @@ class RealtimePipeline:
         now_fn: Callable[[], datetime] = lambda: datetime.now(KST),
         clock: Callable[[], float] = time.monotonic,
         verbose: bool = False,
+        notify: Callable[[str, str], None] | None = None,
     ):
         self.pc1 = pc1
         self.pc2 = pc2
@@ -113,6 +114,8 @@ class RealtimePipeline:
         self.now_fn = now_fn
         self.clock = clock
         self.verbose = verbose
+        # (message_id, status) 알림. status: classifying / chat / schedule / error
+        self.notify = notify
 
         self.registry = CardRegistry()
         self.threads: list[Thread] = []
@@ -174,6 +177,7 @@ class RealtimePipeline:
                 await self._handle_message(msg)
             except Exception as e:  # noqa: BLE001 - 메시지 하나 실패로 멈추지 않는다
                 log.error("메시지 처리 실패 [%s]: %s", getattr(msg, "id", "?"), e)
+                self._notify(getattr(msg, "id", ""), "error")
             finally:
                 self._queue.task_done()
 
@@ -192,6 +196,7 @@ class RealtimePipeline:
     async def _handle_message(self, msg: ChatMessage) -> None:
         self._close_stale_threads()
         context = self._context_for(msg)
+        self._notify(msg.id, "classifying")
         if self.verbose:
             log.info("PC1 입력: %s %s: %s (context %d개: %s)", msg.id, msg.sender, msg.text,
                      len(context), ", ".join(m.id for m in context))
@@ -202,7 +207,9 @@ class RealtimePipeline:
 
         if not groups:
             log.info("잡담: %s", msg.id)
+            self._notify(msg.id, "chat")
             return
+        self._notify(msg.id, "schedule")
 
         by_id = {m.id: m for m in context + [msg]}
         for g in groups:
@@ -454,6 +461,14 @@ class RealtimePipeline:
             self.emit(card)
         except Exception as e:  # noqa: BLE001
             log.error("카드 출력 실패: %s", e)
+
+    def _notify(self, message_id: str, status: str) -> None:
+        if self.notify is None or not message_id:
+            return
+        try:
+            self.notify(message_id, status)
+        except Exception as e:  # noqa: BLE001
+            log.debug("상태 알림 실패: %s", e)
 
     def _now_iso(self) -> str:
         return self.now_fn().isoformat(timespec="seconds")

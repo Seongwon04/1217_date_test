@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일정 추출 테스트</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --line: #e3e6eb;
+    --text: #1d2330;
+    --muted: #6b7280;
+    --faint: #9aa1ad;
+    --accent: #2f6fed;
+    --accent-soft: #e8f0ff;
+    --draft: #b7791f;
+    --draft-soft: #fff6e5;
+    --ok: #1f8a5b;
+    --ok-soft: #e6f6ee;
+    --warn: #c2410c;
+    --warn-soft: #fff0e8;
+    --gray-soft: #f0f1f3;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 700; }
+  .pill {
+    font-size: 12px; padding: 2px 8px; border-radius: 999px;
+    background: var(--gray-soft); color: var(--muted);
+  }
+  .conn { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  .dot.on { background: var(--ok); }
+  .dot.off { background: var(--warn); }
+
+  main { flex: 1; display: grid; grid-template-columns: minmax(320px, 420px) 1fr; min-height: 0; }
+
+  /* ---------------- 채팅 */
+  .chat { display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-height: 0; }
+  .section-title { padding: 12px 16px 8px; font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+  #messages { flex: 1; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid transparent; transition: border-color .15s, background .15s; }
+  .msg.hl { border-color: var(--accent); background: var(--accent-soft); }
+  .msg-head { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); }
+  .msg-head b { color: var(--text); font-size: 13px; }
+  .msg-id { color: var(--faint); }
+  .msg-text { margin-top: 2px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+  .tag { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); white-space: nowrap; }
+  .tag.schedule { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .tag.classifying { color: var(--draft); background: var(--draft-soft); }
+  .tag.error { color: var(--warn); background: var(--warn-soft); }
+  .empty { color: var(--faint); text-align: center; padding: 32px 12px; line-height: 1.6; }
+
+  form#composer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  #sender { width: 76px; }
+  #text { flex: 1; }
+  input {
+    font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); color: var(--text); min-width: 0;
+  }
+  input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  button {
+    font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: default; }
+  #send-error { color: var(--warn); font-size: 12px; padding: 0 16px 8px; min-height: 0; }
+
+  /* ---------------- 카드 */
+  .cards-wrap { overflow-y: auto; min-height: 0; }
+  #cards { padding: 4px 20px 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-content: start; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+  }
+  .card.draft { border-style: dashed; border-color: var(--draft); }
+  .card.pending_approval { border-color: #b9cdf7; }
+  .card.needs_info { border-color: #f5c2a6; }
+  .card.withdrawn, .card.replaced { opacity: .55; }
+  .card.flash { animation: flash 1s ease-out; }
+  @keyframes flash { from { box-shadow: 0 0 0 4px var(--accent-soft); } to { box-shadow: 0 1px 2px rgba(16,24,40,.04); } }
+
+  .card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .badge.draft { background: var(--draft-soft); color: var(--draft); }
+  .badge.pending_approval { background: var(--ok-soft); color: var(--ok); }
+  .badge.needs_info { background: var(--warn-soft); color: var(--warn); }
+  .badge.withdrawn { background: var(--gray-soft); color: var(--muted); }
+  .action { font-size: 12px; color: var(--muted); }
+  .action.update { color: var(--accent); font-weight: 700; }
+  .rev { margin-left: auto; font-size: 11px; color: var(--faint); }
+
+  .title { font-size: 18px; font-weight: 700; line-height: 1.3; }
+  .card.withdrawn .title { text-decoration: line-through; }
+  .facts { display: grid; grid-template-columns: 44px 1fr; gap: 4px 8px; font-size: 13px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .facts .none { color: var(--faint); }
+  .card-text { font-size: 13px; line-height: 1.5; color: #374151; background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .source { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .source code { font-family: inherit; background: var(--gray-soft); padding: 0 5px; border-radius: 4px; }
+  .note { font-size: 12px; color: var(--accent); }
+  .buttons { display: flex; gap: 8px; }
+  .buttons button { flex: 1; }
+  .buttons .approve { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
+
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
+    .chat { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>일정 추출 테스트</h1>
+  <span class="pill" id="mode">-</span>
+  <div class="conn"><span class="dot" id="dot"></span><span id="conn-text">연결 중…</span></div>
+</header>
+
+<main>
+  <section class="chat" aria-label="채팅">
+    <div class="section-title">채팅</div>
+    <div id="messages" aria-live="polite">
+      <div class="empty" id="msg-empty">메시지가 없습니다.<br>아래 입력창이나 터미널에서 채팅을 보내 보세요.</div>
+    </div>
+    <div id="send-error" role="alert"></div>
+    <form id="composer" autocomplete="off">
+      <input id="sender" placeholder="이름" maxlength="30" aria-label="보낸 사람">
+      <input id="text" placeholder="메시지 입력 후 Enter" maxlength="2000" aria-label="메시지">
+      <button class="primary" type="submit" id="send">전송</button>
+    </form>
+  </section>
+
+  <section class="cards-wrap" aria-label="승인 카드">
+    <div class="section-title" style="padding: 12px 20px 8px;">승인 카드</div>
+    <div id="cards">
+      <div class="empty" id="card-empty">아직 카드가 없습니다.<br>일정에 관한 대화를 하면 여기에 카드가 나타납니다.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const WEEK = "일월화수목금토";
+const STATUS = { draft: "작성 중", pending_approval: "승인 대기", needs_info: "정보 필요", withdrawn: "철회됨" };
+const MSG_STATUS = { classifying: "분류 중…", chat: "잡담", schedule: "일정", error: "오류" };
+const MISSING = { title: "제목 없음", date: "날짜 없음", end_time: "종료 시간 추정(+1시간)" };
+const WARN = { past_date: "지난 날짜", end_before_start: "종료가 시작보다 이름" };
+const BTN = { approve: "승인", edit: "수정", dismiss: "무시" };
+
+const $ = (id) => document.getElementById(id);
+const messages = new Map();   // id → element
+const cards = new Map();      // card_id → { card, el }
+const statuses = {};
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+
+/* ---------------- 날짜 표시 */
+function dateLabel(ymd) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const wd = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${y}년 ${m}월 ${d}일(${wd})`;
+}
+function whenText(ev) {
+  if (!ev.start) return null;
+  if (ev.all_day) return `${dateLabel(ev.start.slice(0, 10))} 종일`;
+  const s = ev.start, e = ev.end || "";
+  let text = `${dateLabel(s.slice(0, 10))} ${s.slice(11, 16)}`;
+  if (e) text += e.slice(0, 10) === s.slice(0, 10) ? ` – ${e.slice(11, 16)}` : ` – ${dateLabel(e.slice(0, 10))} ${e.slice(11, 16)}`;
+  return text;
+}
+function hhmm(ts) { return ts && ts.length >= 16 ? ts.slice(11, 16) : ""; }
+
+/* ---------------- 메시지 */
+function addMessage(m) {
+  if (messages.has(m.id)) return;
+  $("msg-empty")?.remove();
+  const box = el("div", "msg");
+  box.dataset.id = m.id;
+  const head = el("div", "msg-head");
+  head.append(el("b", null, m.sender), el("span", null, hhmm(m.ts)), el("span", "msg-id", m.id));
+  const tag = el("span", "tag");
+  tag.hidden = true;
+  head.append(tag);
+  box.append(head, el("div", "msg-text", m.text));
+  const list = $("messages");
+  const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+  list.append(box);
+  messages.set(m.id, box);
+  if (statuses[m.id]) setStatus(m.id, statuses[m.id]);
+  if (nearBottom) list.scrollTop = list.scrollHeight;
+}
+function setStatus(id, status) {
+  statuses[id] = status;
+  const box = messages.get(id);
+  if (!box) return;
+  const tag = box.querySelector(".tag");
+  tag.hidden = false;
+  tag.className = `tag ${status}`;
+  tag.textContent = MSG_STATUS[status] || status;
+}
+function highlight(ids, on) {
+  for (const id of ids || []) messages.get(id)?.classList.toggle("hl", on);
+}
+
+/* ---------------- 카드 */
+function renderCard(c) {
+  const ev = c.event || {};
+  const root = el("article", `card ${c.status}`);
+  const isUpdate = (c.action || "").endsWith("update_event");
+
+  const top = el("div", "card-top");
+  top.append(el("span", `badge ${c.status}`, STATUS[c.status] || c.status));
+  top.append(el("span", `action ${isUpdate ? "update" : ""}`, isUpdate ? "일정 변경" : "새 일정"));
+  if (c.revision) top.append(el("span", "rev", `r${c.revision}`));
+  root.append(top);
+
+  root.append(el("div", "title", ev.title || "일정"));
+
+  const facts = el("dl", "facts");
+  const when = whenText(ev);
+  facts.append(el("dt", null, "일시"), when ? el("dd", null, when) : el("dd", "none", "날짜 미정"));
+  facts.append(el("dt", null, "장소"), ev.location ? el("dd", null, ev.location) : el("dd", "none", "없음"));
+  root.append(facts);
+
+  if (c.card_text) root.append(el("div", "card-text", c.card_text));
+
+  const chips = el("div", "chips");
+  for (const f of c.missing_fields || []) chips.append(el("span", "chip", MISSING[f] || f));
+  for (const w of c.warnings || []) chips.append(el("span", "chip warn", WARN[w] || w));
+  if (chips.childElementCount) root.append(chips);
+
+  if (isUpdate && c.replaces_card_id) root.append(el("div", "note", `기존 카드 ${c.replaces_card_id} 변경`));
+
+  const src = c.source || {};
+  const source = el("div", "source");
+  source.append("근거 ");
+  for (const id of src.message_ids || []) { source.append(el("code", null, id), " "); }
+  if (src.raw_time_text) source.append(`· “${src.raw_time_text}”`);
+  root.append(source);
+
+  if ((c.buttons || []).length) {
+    const btns = el("div", "buttons");
+    for (const b of c.buttons) {
+      const btn = el("button", b, BTN[b] || b);
+      btn.type = "button";
+      btn.title = "테스트용 버튼(기능 없음)";
+      btns.append(btn);
+    }
+    root.append(btns);
+  }
+
+  root.addEventListener("mouseenter", () => highlight(src.message_ids, true));
+  root.addEventListener("mouseleave", () => highlight(src.message_ids, false));
+  return root;
+}
+
+function upsertCard(c, animate = true) {
+  const prev = cards.get(c.card_id);
+  if (prev && (prev.card.revision || 0) > (c.revision || 0)) return; // 오래된 revision 무시
+  $("card-empty")?.remove();
+  const node = renderCard(c);
+  if (prev) {
+    if (prev.el.classList.contains("replaced")) node.classList.add("replaced");
+    prev.el.replaceWith(node);
+  } else {
+    $("cards").prepend(node);
+  }
+  cards.set(c.card_id, { card: c, el: node });
+  if (c.replaces_card_id && c.status !== "withdrawn") markReplaced(c.replaces_card_id, c.card_id);
+  if (animate) { node.classList.add("flash"); setTimeout(() => node.classList.remove("flash"), 1000); }
+}
+function markReplaced(oldId, newId) {
+  const old = cards.get(oldId);
+  if (!old || old.el.classList.contains("replaced")) return;
+  old.el.classList.add("replaced");
+  old.el.querySelector(".card-top").append(el("span", "chip", `${newId} 로 변경됨`));
+}
+
+/* ---------------- 서버 연결 */
+async function loadState() {
+  const r = await fetch("/api/state", { cache: "no-store" });
+  const s = await r.json();
+  const mode = s.info?.mode === "batch" ? "묶음 모드" : "실시간 모드";
+  $("mode").textContent = s.info?.detail ? `${mode} · ${s.info.detail}` : mode;
+  Object.assign(statuses, s.statuses || {});
+  for (const m of s.messages || []) addMessage(m);
+  for (const [id, st] of Object.entries(s.statuses || {})) setStatus(id, st);
+  for (const c of s.cards || []) upsertCard(c, false);
+}
+function setConn(on) {
+  $("dot").className = `dot ${on ? "on" : "off"}`;
+  $("conn-text").textContent = on ? "연결됨" : "연결 끊김 · 재시도 중";
+}
+function connect() {
+  const es = new EventSource("/events");
+  es.addEventListener("message", (e) => addMessage(JSON.parse(e.data)));
+  es.addEventListener("status", (e) => { const d = JSON.parse(e.data); setStatus(d.id, d.status); });
+  es.addEventListener("card", (e) => upsertCard(JSON.parse(e.data)));
+  es.onopen = () => { setConn(true); loadState().catch(() => {}); };
+  es.onerror = () => setConn(false);
+}
+
+/* ---------------- 입력 */
+$("sender").value = localStorage.getItem("sender") || "";
+$("composer").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text) return;
+  const sender = $("sender").value.trim() || "나";
+  localStorage.setItem("sender", $("sender").value.trim());
+  $("send").disabled = true;
+  $("send-error").textContent = "";
+  try {
+    const r = await fetch("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sender, text }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    $("text").value = "";
+  } catch (err) {
+    $("send-error").textContent = `전송 실패: ${err.message}. 프로그램이 실행 중인지 확인하세요.`;
+  } finally {
+    $("send").disabled = false;
+    $("text").focus();
+  }
+});
+
+connect();
+$("text").focus();
+</script>
+</body>
+</html>
