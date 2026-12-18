@@ -39,6 +39,11 @@
     font-size: 12px; padding: 2px 8px; border-radius: 999px;
     background: var(--gray-soft); color: var(--muted);
   }
+  .lang-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .lang-wrap select {
+    font: inherit; font-size: 12px; padding: 3px 8px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  }
   .conn { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
   .dot.on { background: var(--ok); }
@@ -56,11 +61,21 @@
   .msg-head b { color: var(--text); font-size: 13px; }
   .msg-id { color: var(--faint); }
   .msg-text { margin-top: 2px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+  .msg-translation {
+    margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line);
+    font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-word; line-height: 1.4;
+  }
+  .msg-translation .lang-badge {
+    display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    padding: 0 5px; margin-right: 6px; border-radius: 4px;
+    background: var(--gray-soft); color: var(--muted);
+  }
   .tag { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); white-space: nowrap; }
   .tag.schedule { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
   .tag.task { background: #f3e8ff; color: #7c3aed; font-weight: 700; }
   .tag.decision { background: var(--ok-soft); color: var(--ok); font-weight: 700; }
   .tag.issue { background: #fee2e2; color: #dc2626; font-weight: 700; }
+  .tag.translating { color: var(--accent); background: var(--accent-soft); }
   .tag.classifying { color: var(--draft); background: var(--draft-soft); }
   .tag.error { color: var(--warn); background: var(--warn-soft); }
   .empty { color: var(--faint); text-align: center; padding: 32px 12px; line-height: 1.6; }
@@ -133,6 +148,10 @@
 <header>
   <h1>일정 추출 테스트</h1>
   <span class="pill" id="mode">-</span>
+  <div class="lang-wrap" id="lang-wrap" hidden>
+    <label for="target-lang">번역 타겟</label>
+    <select id="target-lang" aria-label="번역 타겟 언어"></select>
+  </div>
   <div class="conn"><span class="dot" id="dot"></span><span id="conn-text">연결 중…</span></div>
 </header>
 
@@ -162,6 +181,7 @@
 const WEEK = "일월화수목금토";
 const STATUS = { draft: "작성 중", pending_approval: "승인 대기", needs_info: "정보 필요", withdrawn: "철회됨" };
 const MSG_STATUS = {
+  translating: "번역 중…",
   classifying: "분류 중…",
   chat: "잡담",
   schedule: "일정",
@@ -218,8 +238,21 @@ function addMessage(m) {
   const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
   list.append(box);
   messages.set(m.id, box);
+  if (m.translated_text) setTranslation(m.id, m.translated_text, m.target_lang);
   if (statuses[m.id]) setStatus(m.id, statuses[m.id]);
   if (nearBottom) list.scrollTop = list.scrollHeight;
+}
+function setTranslation(id, translatedText, targetLang) {
+  const box = messages.get(id);
+  if (!box || !translatedText) return;
+  let tr = box.querySelector(".msg-translation");
+  if (!tr) {
+    tr = el("div", "msg-translation");
+    box.append(tr);
+  }
+  tr.replaceChildren();
+  if (targetLang) tr.append(el("span", "lang-badge", targetLang));
+  tr.append(document.createTextNode(translatedText));
 }
 function setStatus(id, status) {
   statuses[id] = status;
@@ -314,6 +347,19 @@ async function loadState() {
   const s = await r.json();
   const mode = s.info?.mode === "batch" ? "묶음 모드" : "실시간 모드";
   $("mode").textContent = s.info?.detail ? `${mode} · ${s.info.detail}` : mode;
+  if (s.info?.translate_enabled && s.info?.languages) {
+    const sel = $("target-lang");
+    if (!sel.options.length) {
+      for (const [code, label] of Object.entries(s.info.languages)) {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = label;
+        sel.append(opt);
+      }
+    }
+    if (s.info.target_lang) sel.value = s.info.target_lang;
+    $("lang-wrap").hidden = false;
+  }
   Object.assign(statuses, s.statuses || {});
   for (const m of s.messages || []) addMessage(m);
   for (const [id, st] of Object.entries(s.statuses || {})) setStatus(id, st);
@@ -327,12 +373,29 @@ function connect() {
   const es = new EventSource("/events");
   es.addEventListener("message", (e) => addMessage(JSON.parse(e.data)));
   es.addEventListener("status", (e) => { const d = JSON.parse(e.data); setStatus(d.id, d.status); });
+  es.addEventListener("translation", (e) => {
+    const d = JSON.parse(e.data);
+    setTranslation(d.id, d.translated_text, d.target_lang);
+  });
+  es.addEventListener("config", (e) => {
+    const d = JSON.parse(e.data);
+    if (d.target_lang) $("target-lang").value = d.target_lang;
+  });
   es.addEventListener("card", (e) => upsertCard(JSON.parse(e.data)));
   es.onopen = () => { setConn(true); loadState().catch(() => {}); };
   es.onerror = () => setConn(false);
 }
 
 /* ---------------- 입력 */
+$("target-lang").addEventListener("change", async (e) => {
+  try {
+    await fetch("/api/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target_lang: e.target.value }),
+    });
+  } catch (_) {}
+});
 $("sender").value = localStorage.getItem("sender") || "";
 $("composer").addEventListener("submit", async (e) => {
   e.preventDefault();

@@ -83,6 +83,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="ML PC1 모델 파일 경로 (기본: ml_pc1/best_ml_pc1_v2.joblib)")
     p.add_argument("--pc1-ml-threshold", type=float, default=0.38,
                    help="ML PC1 일정 감지 임계치 (기본: 0.38)")
+    p.add_argument("--translate", action="store_true", default=None,
+                   help="PC1 번역 서버 사용 (--pc1-ml 사용 시 기본 활성화)")
+    p.add_argument("--no-translate", dest="translate", action="store_false",
+                   help="번역 비활성화")
+    p.add_argument("--translate-url", help="번역 서버 base URL (기본: PC1 base URL)")
+    p.add_argument("--translate-model", help="번역 모델 ID (생략하면 서버 목록에서 자동 선택)")
+    p.add_argument("--target-lang", help="번역 타겟 언어 (ko, en, ja, zh, es, fr, de, vi / 기본: ko)")
     p.add_argument("--pc2-url", help="PC2 base URL (예: http://127.0.0.1:8080/v1)")
     p.add_argument("--pc2-model", help="PC2 모델 ID (생략하면 서버 목록에서 자동 선택)")
     p.add_argument("--verbose", action="store_true", help="PC1 입력과 PC1/PC2 원본 응답 출력")
@@ -105,6 +112,14 @@ def build_settings(args: argparse.Namespace) -> Settings:
         s.idle_seconds = args.idle
     if args.pc1_url:
         s.pc1_base_url = args.pc1_url
+    if args.translate is not None:
+        s.translate_enabled = args.translate
+    if args.translate_url:
+        s.translate_base_url = args.translate_url
+    if args.translate_model:
+        s.translate_model = args.translate_model
+    if args.target_lang:
+        s.target_lang = args.target_lang.lower()
     if args.pc2_url:
         s.pc2_base_url = args.pc2_url
     if args.pc2_model:
@@ -118,7 +133,7 @@ class BatchRunner:
     """묶음 모드: 20초 묶음 → PC1 → PC2 → 카드."""
 
     def __init__(self, s: Settings, pc1: LLMClient, pc2: LLMClient, verbose: bool,
-                 emit=emit, notify=None):
+                 emit=emit, notify=None, translator=None, on_translation=None):
         self.queue: asyncio.Queue = asyncio.Queue()
         self.batcher = Batcher(self.queue, s.idle_seconds, s.max_batch_messages, s.max_batch_seconds)
         pipeline = Pipeline(pc1, pc2, context_size=s.context_size, verbose=verbose)
@@ -142,10 +157,12 @@ class RealtimeRunner:
     """실시간 모드: 메시지마다 PC1 → 일정 스레드 → PC2 → 초안 카드 → 확정."""
 
     def __init__(self, s: Settings, pc1: LLMClient, pc2: LLMClient, verbose: bool,
-                 emit=emit, notify=None):
+                 emit=emit, notify=None, translator=None, on_translation=None):
         self.rt = RealtimePipeline(
             pc1, pc2, emit,
             notify=notify,
+            translator=translator,
+            on_translation=on_translation,
             context_size=s.context_size,
             finalize_seconds=s.finalize_seconds,
             thread_ttl=s.thread_ttl_seconds,
@@ -167,9 +184,10 @@ class RealtimeRunner:
 
 
 def make_runner(s: Settings, pc1: LLMClient, pc2: LLMClient, verbose: bool,
-                emit=emit, notify=None):
+                emit=emit, notify=None, translator=None, on_translation=None):
     cls = RealtimeRunner if s.mode == "realtime" else BatchRunner
-    return cls(s, pc1, pc2, verbose, emit=emit, notify=notify)
+    return cls(s, pc1, pc2, verbose, emit=emit, notify=notify,
+               translator=translator, on_translation=on_translation)
 
 
 async def check_servers(*clients: LLMClient) -> None:
@@ -233,17 +251,40 @@ async def amain(args: argparse.Namespace) -> None:
                         timeout=s.pc1_timeout, retries=s.retries)
     pc2 = LLMClient(s.pc2_base_url, s.pc2_model, name="PC2", api_key=s.pc2_api_key,
                     timeout=s.pc2_timeout, retries=s.retries)
+
+    use_translate = s.translate_enabled if s.translate_enabled is not None else args.pc1_ml
+    translate_client: LLMClient | None = None
+    translator = None
+    if use_translate:
+        from translator import LANGUAGE_LABELS, Translator
+
+        translate_client = LLMClient(
+            s.translate_base_url or s.pc1_base_url,
+            s.translate_model,
+            name="Translate",
+            api_key=s.translate_api_key or s.pc1_api_key,
+            timeout=s.translate_timeout or s.pc1_timeout,
+            retries=s.retries,
+        )
+        translator = Translator(translate_client, target_lang=s.target_lang)
+
     try:
-        await check_servers(pc1, pc2)
+        servers = [pc1, pc2] + ([translate_client] if translate_client is not None else [])
+        await check_servers(*servers)
 
         hub: WebHub | None = None
         server: WebServer | None = None
         if args.web:
             hub = WebHub()
-            runner = make_runner(s, pc1, pc2, args.verbose,
-                                 emit=make_web_emit(hub), notify=hub.set_status)
+            runner = make_runner(
+                s, pc1, pc2, args.verbose,
+                emit=make_web_emit(hub),
+                notify=hub.set_status,
+                translator=translator,
+                on_translation=hub.set_translation,
+            )
         else:
-            runner = make_runner(s, pc1, pc2, args.verbose)
+            runner = make_runner(s, pc1, pc2, args.verbose, translator=translator)
         factory = MessageFactory()
 
         def submit(msg: ChatMessage) -> None:
@@ -253,9 +294,27 @@ async def amain(args: argparse.Namespace) -> None:
 
         if hub is not None:
             pc1_tag = f"PC1: {pc1.model}" if args.pc1_ml else f"PC1: {s.pc1_model}"
-            hub.info = {"mode": runner.mode, "detail": f"{runner.describe.split(', ', 1)[-1]} · {pc1_tag}"}
-            server = WebServer(hub, lambda sender, text: submit(factory.make_from(sender, text)),
-                               port=s.web_port)
+            hub.info = {
+                "mode": runner.mode,
+                "detail": f"{runner.describe.split(', ', 1)[-1]} · {pc1_tag}",
+                "translate_enabled": translator is not None,
+                "target_lang": translator.target_lang if translator is not None else s.target_lang,
+            }
+            if translator is not None:
+                hub.info["languages"] = LANGUAGE_LABELS
+
+            def on_config(cfg: dict) -> dict:
+                if translator is not None and "target_lang" in cfg:
+                    lang = translator.set_target_lang(str(cfg["target_lang"]))
+                    hub.set_target_lang(lang)
+                return {"target_lang": hub.info.get("target_lang", "ko")}
+
+            server = WebServer(
+                hub,
+                lambda sender, text: submit(factory.make_from(sender, text)),
+                port=s.web_port,
+                on_config=on_config,
+            )
             try:
                 await server.start()
             except OSError as e:
@@ -279,6 +338,8 @@ async def amain(args: argparse.Namespace) -> None:
     finally:
         await pc1.aclose()
         await pc2.aclose()
+        if translate_client is not None:
+            await translate_client.aclose()
 
 
 def main(argv: list[str] | None = None) -> None:

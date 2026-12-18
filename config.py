@@ -59,12 +59,31 @@ def _int(name: str, default: int) -> int:
     return int(value) if value not in (None, "") else default
 
 
+def _bool_opt(name: str, default: bool | None = None) -> bool | None:
+    value = os.environ.get(name)
+    if value in (None, ""):
+        return default
+    low = value.strip().lower()
+    if low in ("1", "true", "yes", "on"):
+        return True
+    if low in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
 @dataclass
 class Settings:
     pc1_base_url: str = "http://127.0.0.1:8081/v1"
     pc1_model: str = "qwen3.5-4b"
     pc1_api_key: str | None = None
     pc1_timeout: float = 60.0
+
+    translate_enabled: bool | None = None
+    translate_base_url: str | None = None
+    translate_model: str | None = None
+    translate_api_key: str | None = None
+    translate_timeout: float | None = None
+    target_lang: str = "ko"
 
     pc2_base_url: str = "http://127.0.0.1:8080/v1"
     pc2_model: str | None = None  # None 이면 서버의 /v1/models 목록에서 자동 선택
@@ -96,6 +115,12 @@ class Settings:
             pc1_model=_str("PC1_MODEL", d.pc1_model),
             pc1_api_key=_str("PC1_API_KEY", None),
             pc1_timeout=_float("PC1_TIMEOUT", d.pc1_timeout),
+            translate_enabled=_bool_opt("TRANSLATE_ENABLED", d.translate_enabled),
+            translate_base_url=_str("TRANSLATE_BASE_URL", None),
+            translate_model=_str("TRANSLATE_MODEL", None),
+            translate_api_key=_str("TRANSLATE_API_KEY", None),
+            translate_timeout=_float("TRANSLATE_TIMEOUT", 0.0) or None,
+            target_lang=(_str("TARGET_LANG", d.target_lang) or d.target_lang).lower(),
             pc2_base_url=_str("PC2_BASE_URL", d.pc2_base_url),
             pc2_model=_str("PC2_MODEL", None),
             pc2_api_key=_str("PC2_API_KEY", None),

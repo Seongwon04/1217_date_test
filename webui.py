@@ -51,6 +51,21 @@ class WebHub:
         self.statuses[message_id] = status
         self._publish("status", {"id": message_id, "status": status})
 
+    def set_translation(self, message_id: str, translated_text: str, target_lang: str) -> None:
+        for m in self.messages:
+            if m.get("id") == message_id:
+                m["translated_text"] = translated_text
+                m["target_lang"] = target_lang
+                break
+        self._publish(
+            "translation",
+            {"id": message_id, "translated_text": translated_text, "target_lang": target_lang},
+        )
+
+    def set_target_lang(self, target_lang: str) -> None:
+        self.info["target_lang"] = target_lang
+        self._publish("config", {"target_lang": target_lang})
+
     def add_card(self, card: dict) -> None:
         self.cards[card["card_id"]] = card
         self._publish("card", card)
@@ -85,9 +100,11 @@ class WebServer:
         on_message: Callable[[str, str], None],
         host: str = "127.0.0.1",
         port: int = 8000,
+        on_config: Callable[[dict], dict] | None = None,
     ) -> None:
         self.hub = hub
         self.on_message = on_message
+        self.on_config = on_config
         self.host = host
         self.port = port
         self._server: asyncio.base_events.Server | None = None
@@ -176,24 +193,11 @@ class WebServer:
             return
 
         if path == "/api/messages":
-            if method != "POST":
-                await self._send(writer, 405, b"method not allowed")
+            data = await self._read_json_post(writer, method, headers, body)
+            if data is None:
                 return
-            # 다른 사이트에서 이 로컬 서버로 메시지를 보내지 못하게 막는다.
-            origin = headers.get("origin")
-            if origin and urlsplit(origin).hostname not in ("127.0.0.1", "localhost"):
-                await self._send(writer, 403, b"forbidden origin")
-                return
-            if not headers.get("content-type", "").startswith("application/json"):
-                await self._send(writer, 415, b"json only")
-                return
-            try:
-                data = json.loads(body.decode("utf-8"))
-                sender = str(data.get("sender") or "").strip()[:30] or "나"
-                text = str(data.get("text") or "").strip()[:2000]
-            except (ValueError, AttributeError):
-                await self._json(writer, 400, {"error": "invalid json"})
-                return
+            sender = str(data.get("sender") or "").strip()[:30] or "나"
+            text = str(data.get("text") or "").strip()[:2000]
             if not text:
                 await self._json(writer, 400, {"error": "empty text"})
                 return
@@ -201,7 +205,36 @@ class WebServer:
             await self._json(writer, 200, {"ok": True})
             return
 
+        if path == "/api/config":
+            data = await self._read_json_post(writer, method, headers, body)
+            if data is None:
+                return
+            res = self.on_config(data) if self.on_config is not None else {}
+            await self._json(writer, 200, {"ok": True, **res})
+            return
+
         await self._send(writer, 404, b"not found")
+
+    async def _read_json_post(self, writer, method: str, headers: dict, body: bytes) -> dict | None:
+        if method != "POST":
+            await self._send(writer, 405, b"method not allowed")
+            return None
+        # 다른 사이트에서 이 로컬 서버로 요청을 보내지 못하게 막는다.
+        origin = headers.get("origin")
+        if origin and urlsplit(origin).hostname not in ("127.0.0.1", "localhost"):
+            await self._send(writer, 403, b"forbidden origin")
+            return None
+        if not headers.get("content-type", "").startswith("application/json"):
+            await self._send(writer, 415, b"json only")
+            return None
+        try:
+            data = json.loads(body.decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("object expected")
+            return data
+        except (ValueError, AttributeError):
+            await self._json(writer, 400, {"error": "invalid json"})
+            return None
 
     async def _sse(self, writer: asyncio.StreamWriter) -> None:
         writer.write(

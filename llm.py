@@ -110,6 +110,41 @@ class LLMClient:
         if not self.choose_model(info["models"]):
             raise LLMError("모델 자동 선택 실패: 서버의 /models 목록이 비어 있음")
 
+    async def _post_with_retry(self, body: dict) -> str:
+        attempts = self.retries + 1
+        last_error: LLMError | None = None
+        for attempt in range(1, attempts + 1):
+            try:
+                return await self._once_raw(body)
+            except LLMError as e:
+                last_error = e
+                if not e.retryable or attempt == attempts:
+                    break
+                log.warning("[%s] 시도 %d/%d 실패, 재시도: %s", self.name, attempt, attempts, e)
+                if self.backoff:
+                    await asyncio.sleep(self.backoff * attempt)
+        assert last_error is not None
+        raise LLMError(f"[{self.name}] {last_error}", retryable=last_error.retryable)
+
+    async def complete_text(
+        self,
+        system: str,
+        user: str,
+        *,
+        temperature: float = 0.0,
+    ) -> str:
+        """일반 텍스트 응답을 받아 문자열로 돌려준다(번역 등 비-JSON 모델용)."""
+        body = {
+            "model": self.model,
+            "temperature": temperature,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+        return (await self._post_with_retry(body)).strip()
+
     async def complete_json(
         self,
         system: str,
@@ -121,7 +156,7 @@ class LLMClient:
         """요청 → JSON 파싱 → Pydantic 검증. (검증된 객체, 원본 content) 를 돌려준다."""
         user_content = user if isinstance(user, str) else json.dumps(user, ensure_ascii=False)
         body = {
-            "model": self.model,  # 자동 선택이면 _once 에서 채운다
+            "model": self.model,  # 자동 선택이면 _once_raw 에서 채운다
             "temperature": 0,
             "messages": [
                 {"role": "system", "content": system},
@@ -149,7 +184,7 @@ class LLMClient:
         assert last_error is not None
         raise LLMError(f"[{self.name}] {last_error}", retryable=last_error.retryable)
 
-    async def _once(self, body: dict, model_cls: type[T]) -> tuple[T, str]:
+    async def _once_raw(self, body: dict) -> str:
         await self._ensure_model()
         body["model"] = self.model
         try:
@@ -170,6 +205,10 @@ class LLMClient:
             raise LLMError(f"응답 형식 오류: {resp.text[:300]}") from e
         if not isinstance(content, str):
             raise LLMError(f"content 가 문자열이 아님: {content!r}")
+        return content
+
+    async def _once(self, body: dict, model_cls: type[T]) -> tuple[T, str]:
+        content = await self._once_raw(body)
 
         try:
             data = extract_json(content)

@@ -14,6 +14,9 @@ class ChatMessage(BaseModel):
     sender: str
     ts: str
     text: str
+    original_text: str | None = None
+    translated_text: str | None = None
+    target_lang: str | None = None
 
 
 # ---------------------------------------------------------------- PC1 분류

@@ -39,6 +39,7 @@ from pipeline import (
     title_key,
 )
 from schemas import ChatMessage, ExtractResult, Group
+from translator import Translator
 
 log = logging.getLogger("realtime")
 
@@ -105,6 +106,8 @@ class RealtimePipeline:
         clock: Callable[[], float] = time.monotonic,
         verbose: bool = False,
         notify: Callable[[str, str], None] | None = None,
+        translator: Translator | None = None,
+        on_translation: Callable[[str, str, str], None] | None = None,
     ):
         self.pc1 = pc1
         self.pc2 = pc2
@@ -115,8 +118,10 @@ class RealtimePipeline:
         self.now_fn = now_fn
         self.clock = clock
         self.verbose = verbose
-        # (message_id, status) 알림. status: classifying / chat / schedule / error
+        # (message_id, status) 알림. status: translating / classifying / chat / schedule / error
         self.notify = notify
+        self.translator = translator
+        self.on_translation = on_translation
 
         self.registry = CardRegistry()
         self.threads: list[Thread] = []
@@ -197,30 +202,48 @@ class RealtimePipeline:
 
     async def _handle_message(self, msg: ChatMessage) -> None:
         self._close_stale_threads()
-        context = self._context_for(msg)
-        self._notify(msg.id, "classifying")
+        work_msg = msg
+        if self.translator is not None:
+            self._notify(msg.id, "translating")
+            target = self.translator.target_lang
+            translated = await self.translator.translate(msg.text, target)
+            if self.on_translation is not None:
+                self.on_translation(msg.id, translated, target)
+            # MLPC1Client/PC2 는 한국어 기준이므로 타겟이 한국어일 때 번역문을 파이프라인 입력으로 쓴다.
+            pipeline_text = translated if target == "ko" else msg.text
+            work_msg = msg.model_copy(
+                update={
+                    "original_text": msg.text,
+                    "translated_text": translated,
+                    "target_lang": target,
+                    "text": pipeline_text,
+                }
+            )
+
+        context = self._context_for(work_msg)
+        self._notify(work_msg.id, "classifying")
         if self.verbose:
-            log.info("PC1 입력: %s %s: %s (context %d개: %s)", msg.id, msg.sender, msg.text,
+            log.info("PC1 입력: %s %s: %s (context %d개: %s)", work_msg.id, work_msg.sender, work_msg.text,
                      len(context), ", ".join(m.id for m in context))
         try:
-            groups = await run_classify(self.pc1, context, [msg], self._now_iso(), self.verbose)
+            groups = await run_classify(self.pc1, context, [work_msg], self._now_iso(), self.verbose)
         finally:
-            self._recent.append(msg)
+            self._recent.append(work_msg)
 
         if not groups:
-            lbl = self.pc1.get_label(msg.id) if hasattr(self.pc1, "get_label") else None
+            lbl = self.pc1.get_label(work_msg.id) if hasattr(self.pc1, "get_label") else None
             status = lbl if lbl and lbl != "schedule" else "chat"
-            log.info("%s: %s", status, msg.id)
-            self._notify(msg.id, status)
+            log.info("%s: %s", status, work_msg.id)
+            self._notify(work_msg.id, status)
             if status in ("task", "decision", "issue"):
-                self._request_verify_action(context, msg, status)
+                self._request_verify_action(context, work_msg, status)
             return
-        self._notify(msg.id, "schedule")
+        self._notify(work_msg.id, "schedule")
 
-        by_id = {m.id: m for m in context + [msg]}
+        by_id = {m.id: m for m in context + [work_msg]}
         for g in groups:
             t = self._assign(g, by_id)
-            log.info("일정 메시지 %s → 스레드 #%d (메시지 %s)", msg.id, t.tid,
+            log.info("일정 메시지 %s → 스레드 #%d (메시지 %s)", work_msg.id, t.tid,
                      ", ".join(m.id for m in self._sorted(t.messages.values())))
             self._touch(t)
             self._request_extract(t)
