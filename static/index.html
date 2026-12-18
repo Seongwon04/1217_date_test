@@ -58,6 +58,9 @@
   .msg-text { margin-top: 2px; white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
   .tag { margin-left: auto; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--gray-soft); color: var(--muted); white-space: nowrap; }
   .tag.schedule { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .tag.task { background: #f3e8ff; color: #7c3aed; font-weight: 700; }
+  .tag.decision { background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+  .tag.issue { background: #fee2e2; color: #dc2626; font-weight: 700; }
   .tag.classifying { color: var(--draft); background: var(--draft-soft); }
   .tag.error { color: var(--warn); background: var(--warn-soft); }
   .empty { color: var(--faint); text-align: center; padding: 32px 12px; line-height: 1.6; }
@@ -158,7 +161,15 @@
 <script>
 const WEEK = "일월화수목금토";
 const STATUS = { draft: "작성 중", pending_approval: "승인 대기", needs_info: "정보 필요", withdrawn: "철회됨" };
-const MSG_STATUS = { classifying: "분류 중…", chat: "잡담", schedule: "일정", error: "오류" };
+const MSG_STATUS = {
+  classifying: "분류 중…",
+  chat: "잡담",
+  schedule: "일정",
+  task: "할 일",
+  decision: "결정",
+  issue: "이슈",
+  error: "오류",
+};
 const MISSING = { title: "제목 없음", date: "날짜 없음", end_time: "종료 시간 추정(+1시간)" };
 const WARN = { past_date: "지난 날짜", end_before_start: "종료가 시작보다 이름" };
 const BTN = { approve: "승인", edit: "수정", dismiss: "무시" };

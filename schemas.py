@@ -102,3 +102,26 @@ EXTRACT_SCHEMA: dict = {
     ],
     "additionalProperties": False,
 }
+
+
+# ---------------------------------------------------------------- PC2 비일정(task/decision/issue) 2차 검증
+
+
+class VerifyActionResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    is_valid: bool
+    label: Literal["chat", "task", "decision", "issue"]
+    reason: str = ""
+
+
+VERIFY_ACTION_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "is_valid": {"type": "boolean"},
+        "label": {"type": "string", "enum": ["chat", "task", "decision", "issue"]},
+        "reason": {"type": "string"},
+    },
+    "required": ["is_valid", "label", "reason"],
+    "additionalProperties": False,
+}

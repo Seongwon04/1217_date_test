@@ -78,6 +78,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--finalize", type=float, help="실시간: 스레드가 조용하면 확정할 시간(초, 기본 5)")
     p.add_argument("--idle", type=float, help="묶음: 마지막 채팅 후 대기 시간(초, 기본 20)")
     p.add_argument("--pc1-url", help="PC1 base URL (예: http://127.0.0.1:8081/v1)")
+    p.add_argument("--pc1-ml", action="store_true", help="PC1을 로컬 CPU 경량 ML 모델로 실행")
+    p.add_argument("--pc1-ml-model", default="ml_pc1/best_ml_pc1_v2.joblib",
+                   help="ML PC1 모델 파일 경로 (기본: ml_pc1/best_ml_pc1_v2.joblib)")
+    p.add_argument("--pc1-ml-threshold", type=float, default=0.38,
+                   help="ML PC1 일정 감지 임계치 (기본: 0.38)")
     p.add_argument("--pc2-url", help="PC2 base URL (예: http://127.0.0.1:8080/v1)")
     p.add_argument("--pc2-model", help="PC2 모델 ID (생략하면 서버 목록에서 자동 선택)")
     p.add_argument("--verbose", action="store_true", help="PC1 입력과 PC1/PC2 원본 응답 출력")
@@ -215,8 +220,17 @@ async def input_loop(runner, factory: MessageFactory, submit, describe: str, web
 
 async def amain(args: argparse.Namespace) -> None:
     s = build_settings(args)
-    pc1 = LLMClient(s.pc1_base_url, s.pc1_model, name="PC1", api_key=s.pc1_api_key,
-                    timeout=s.pc1_timeout, retries=s.retries)
+    if args.pc1_ml:
+        from pathlib import Path
+        from ml_pc1.classifier import MLPC1Client
+
+        model_path = Path(args.pc1_ml_model)
+        if not model_path.is_absolute():
+            model_path = Path(__file__).resolve().parent / model_path
+        pc1 = MLPC1Client(model_path, threshold=args.pc1_ml_threshold)
+    else:
+        pc1 = LLMClient(s.pc1_base_url, s.pc1_model, name="PC1", api_key=s.pc1_api_key,
+                        timeout=s.pc1_timeout, retries=s.retries)
     pc2 = LLMClient(s.pc2_base_url, s.pc2_model, name="PC2", api_key=s.pc2_api_key,
                     timeout=s.pc2_timeout, retries=s.retries)
     try:
@@ -238,7 +252,8 @@ async def amain(args: argparse.Namespace) -> None:
             runner.add(msg)
 
         if hub is not None:
-            hub.info = {"mode": runner.mode, "detail": runner.describe.split(", ", 1)[-1]}
+            pc1_tag = f"PC1: {pc1.model}" if args.pc1_ml else f"PC1: {s.pc1_model}"
+            hub.info = {"mode": runner.mode, "detail": f"{runner.describe.split(', ', 1)[-1]} · {pc1_tag}"}
             server = WebServer(hub, lambda sender, text: submit(factory.make_from(sender, text)),
                                port=s.web_port)
             try:

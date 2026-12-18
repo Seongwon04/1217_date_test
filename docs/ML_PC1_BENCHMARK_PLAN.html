@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC1 경량 ML 대체 및 5,000건 벤치마크 비교 계획서</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --paper: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --soft: #f8fafc;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn.primary:hover { background: #1d4ed8; }
+
+    #report {
+      max-width: 980px;
+      margin: 28px auto 60px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 44px 48px;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .cover {
+      border-bottom: 3px solid var(--text);
+      padding-bottom: 20px;
+      margin-bottom: 26px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 26px;
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .meta strong { color: var(--text); }
+
+    h2 {
+      margin: 34px 0 14px;
+      font-size: 18.5px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--text);
+      color: #ffffff;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    p { margin: 0 0 10px; }
+
+    code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .summary {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+
+    .callout {
+      background: var(--orange-soft);
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 14px 0;
+      font-size: 13.8px;
+    }
+
+    .callout strong { color: #9a3412; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: var(--soft);
+    }
+
+    .stat-value {
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .stat.blue .stat-value { color: var(--accent); }
+    .stat.orange .stat-value { color: var(--orange); }
+    .stat.green .stat-value { color: var(--green); }
+    .stat.violet .stat-value { color: var(--violet); }
+
+    .figure {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: #ffffff;
+      margin: 10px 0 6px;
+    }
+
+    .figure svg { display: block; width: 100%; height: auto; }
+
+    .caption {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 8px;
+    }
+
+    thead th {
+      background: var(--soft);
+      text-align: left;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge.blue { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .badge.green { background: var(--green-soft); color: var(--green); border: 1px solid #bbf7d0; }
+    .badge.orange { background: var(--orange-soft); color: var(--orange); border: 1px solid #fed7aa; }
+    .badge.violet { background: var(--violet-soft); color: var(--violet); border: 1px solid #ddd6fe; }
+    .badge.red { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+
+    .note { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      background: var(--soft);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.3px;
+    }
+
+    .card li { margin-bottom: 4px; }
+
+    .phases {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .phase {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #ffffff;
+    }
+
+    .phase-no {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+    }
+
+    .phase-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      margin: 3px 0 6px;
+    }
+
+    .phase-desc {
+      font-size: 12.2px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .footer {
+      margin-top: 34px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      #report { padding: 24px 18px; margin: 12px; }
+      .stats, .grid-2, .phases { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 10mm; }
+      body { background: #ffffff; }
+      .toolbar { display: none; }
+      #report { margin: 0; border: none; box-shadow: none; padding: 0; max-width: none; }
+      h2 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="toolbar-title">1217_date_test · PC1 ML 대체 및 5,000건 벤치마크 계획서</span>
+    <button class="btn primary" onclick="window.print()">인쇄 / PDF 저장</button>
+  </div>
+
+  <article id="report">
+    <header class="cover">
+      <div class="eyebrow">Experiment &amp; Benchmark Plan · Branch: feat/ml-pc1-benchmark-5000</div>
+      <h1>PC1(qwen3.5-4b) 경량 ML + 코드 대체 및 5,000건 벤치마크 비교 계획서</h1>
+      <div class="meta">
+        <span><strong>작성일</strong> 2026-12-18</span>
+        <span><strong>대상 저장소</strong> <code>1217_date_test</code></span>
+        <span><strong>작업 브랜치</strong> <code>feat/ml-pc1-benchmark-5000</code></span>
+        <span><strong>비교 기준선</strong> <code>qwen3.5-4b-Q8</code> (500건 실시간 벤치마크)</span>
+      </div>
+    </header>
+
+    <section>
+      <div class="summary">
+        <strong>실험 목표</strong> — 엠비언트 에이전트의 1차 이벤트 감지기(<code>PC1: qwen3.5-4b</code>)를
+        <strong>CPU 기반 경량 머신러닝 + 규칙 코드</strong>로 대체할 수 있는지 정량 검증합니다.
+        <strong>5,000건 합성·변형 데이터셋</strong>으로 학습·검증하고, 기존 <code>qwen3.5-4b</code>가 평가받은
+        <strong>동일한 500건 외부 테스트셋(Zero-Overlap)</strong>에서 정확도(F1/Recall)와 지연시간(ms)을 1:1 정면 비교하며,
+        추가로 요구사항(UR-04~UR-10)에 정의된 <strong><code>schedule / task / decision / issue / chitchat(없음)</code> 5-class 분리</strong> 성능까지 측정합니다.
+        정확도 비교는 점추정만이 아니라 <strong>Bootstrap 95% CI + McNemar 검정</strong>에 기반한 비열등성(non-inferiority)으로 판정합니다.
+      </div>
+
+      <div class="stats">
+        <div class="stat blue">
+          <div class="stat-value">5,000건</div>
+          <div class="stat-label">신규 학습·평가 메시지 규모 (약 1,000대화)</div>
+        </div>
+        <div class="stat orange">
+          <div class="stat-value">89.14%</div>
+          <div class="stat-label">기준선 qwen3.5-4b PC1 F1 (500건)</div>
+        </div>
+        <div class="stat green">
+          <div class="stat-value">≤ 30ms</div>
+          <div class="stat-label">ML PC1 목표 평균 지연 (기존 834.1ms)</div>
+        </div>
+        <div class="stat violet">
+          <div class="stat-value">0 GB</div>
+          <div class="stat-label">목표 VRAM 점유 (CPU 전용 추론)</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">1</span>AS-IS vs TO-BE 아키텍처 비교</h2>
+      <p>PC2(<code>35B MoE</code>)의 정밀 추출 역할은 유지하되, 모든 채팅 메시지에 매번 호출되는 PC1(<code>qwen3.5-4b</code>)을 경량 ML + 코드 게이트로 교체하여 잡담의 80~90%를 CPU에서 즉시 차단합니다. 이 차단 효과는 4·5절의 <strong>잡담 차단율(Specificity)</strong>과 <strong>PC2 호출 비율</strong>로 정량 측정합니다.</p>
+      <figure class="figure">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 280" role="img" aria-label="AS-IS vs TO-BE PC1 구조 비교">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#64748b" />
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="900" height="280" rx="12" fill="#f8fafc" />
+
+          <!-- AS-IS -->
+          <text x="24" y="34" font-size="13" font-weight="700" fill="#9a3412">AS-IS (현재 테스트 구성)</text>
+          <rect x="24" y="48" width="160" height="66" rx="10" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="104" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">채팅 메시지</text>
+          <text x="104" y="96" text-anchor="middle" font-size="11" fill="#64748b">매 메시지마다 호출</text>
+
+          <path d="M184,81 L234,81" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" />
+
+          <rect x="238" y="48" width="270" height="66" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="1.5" />
+          <text x="373" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">PC1: qwen3.5-4b-Q8 (LLM)</text>
+          <text x="373" y="95" text-anchor="middle" font-size="11" fill="#c2410c">평균 834ms · P95 1,542ms · VRAM ~4.5GB</text>
+
+          <path d="M508,81 L558,81" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" />
+
+          <rect x="562" y="48" width="150" height="66" rx="10" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="637" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">스레드 묶기</text>
+          <text x="637" y="96" text-anchor="middle" font-size="11" fill="#64748b">LLM message_ids</text>
+
+          <path d="M712,81 L746,81" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" />
+
+          <rect x="750" y="48" width="126" height="66" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5" />
+          <text x="813" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">PC2: 35B MoE</text>
+          <text x="813" y="96" text-anchor="middle" font-size="11" fill="#15803d">정밀 추출</text>
+
+          <!-- Divider -->
+          <line x1="24" y1="140" x2="876" y2="140" stroke="#cbd5e1" stroke-dasharray="6 5" />
+
+          <!-- TO-BE -->
+          <text x="24" y="168" font-size="13" font-weight="700" fill="#1d4ed8">TO-BE (ML + 코드 1차 게이트)</text>
+          <rect x="24" y="182" width="160" height="72" rx="10" fill="#ffffff" stroke="#cbd5e1" />
+          <text x="104" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">문맥 + 현재 메시지</text>
+          <text x="104" y="230" text-anchor="middle" font-size="11" fill="#64748b">직전 2~3턴 결합</text>
+
+          <path d="M184,218 L234,218" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" />
+
+          <rect x="238" y="182" width="270" height="72" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8" />
+          <text x="373" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">PC1: 경량 ML + 규칙 피처 (CPU)</text>
+          <text x="373" y="227" text-anchor="middle" font-size="11" fill="#1d4ed8">목표 5~30ms · VRAM 0GB · 5-class 분리</text>
+          <text x="373" y="243" text-anchor="middle" font-size="10" fill="#475569">잡담 즉시 컷 / schedule · task · decision · issue</text>
+
+          <path d="M508,218 L558,218" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" />
+
+          <rect x="562" y="182" width="150" height="72" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5" />
+          <text x="637" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">코드 스레드 매칭</text>
+          <text x="637" y="228" text-anchor="middle" font-size="11" fill="#6d28d9">유사도 + 동의패턴</text>
+          <text x="637" y="244" text-anchor="middle" font-size="10.5" fill="#64748b">+ 시간 윈도우</text>
+
+          <path d="M712,218 L746,218" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)" />
+
+          <rect x="750" y="182" width="126" height="72" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5" />
+          <text x="813" y="210" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">PC2: 35B MoE</text>
+          <text x="813" y="230" text-anchor="middle" font-size="11" fill="#15803d">액션 라벨만 호출</text>
+        </svg>
+        <figcaption class="caption">그림 1. PC1을 CPU 기반 경량 ML + 코드 스레드 매칭으로 대체하는 목표 파이프라인</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span>5,000건 데이터셋 설계 및 누수(Data Leakage) 방지 원칙</h2>
+      <p>기존 500건 데이터셋(<code>dummy_chats_500.json</code>)의 10개 카테고리를 기반으로, <strong>Task(할 일)</strong>, <strong>Decision(결정사항)</strong>, <strong>Issue(버그·개선 요청)</strong>와 <strong>복합 업무 대화</strong>를 추가한 총 <strong>14개 카테고리, 정확히 5,000개 메시지(약 1,000개 대화)</strong>를 생성합니다.</p>
+
+      <div class="callout">
+        <strong>엄격한 평가 분리 원칙 (Zero-Overlap Holdout):</strong>
+        기존 <code>benchmark/dummy_chats_500.json</code> (500건)은 학습·검증에 <strong>일체 사용하지 않고</strong> 오직 <code>qwen3.5-4b</code> 기준선과의 1:1 공정 비교용 외부 테스트셋으로만 사용합니다. 또한 5,000건 내부 분할도 메시지 단위가 아닌 <strong>대화(<code>conv_id</code>) 단위 Stratified Split</strong>으로 나누어 같은 대화의 앞뒤 메시지가 Train/Test에 섞이는 누수를 원천 차단합니다.
+        <br><strong>Zero-Overlap 검증 절차:</strong> 생성기는 500건의 문장을 템플릿으로 직접 차용하지 않으며, 생성 후 5,000건 ↔ 500건 간
+        <strong>정규화 후 완전 일치 0건</strong> 및 <strong>문자 3-gram Jaccard ≥ 0.8 근사 중복 0건</strong>을 확인합니다(발견 시 해당 대화 제거·재생성).
+        검사 결과(건수·최대 유사도 분포)는 최종 리포트에 첨부합니다.
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>카테고리</th>
+            <th>대화 수</th>
+            <th>메시지 수</th>
+            <th>포함 라벨</th>
+            <th>주요 시나리오 및 난이도 포인트</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>simple_single_event</code></td>
+            <td>90</td>
+            <td>360</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>명시적 날짜·시간·장소 + 참석 확인 단답</td>
+          </tr>
+          <tr>
+            <td><code>multiturn_negotiation</code></td>
+            <td>90</td>
+            <td>540</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>시간 제안 → 거절/대안 → 최종 합의 (6턴)</td>
+          </tr>
+          <tr>
+            <td><code>time_or_location_update</code></td>
+            <td>70</td>
+            <td>420</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>확정 일정의 시간·장소 사후 변경</td>
+          </tr>
+          <tr>
+            <td><code>all_day_event</code></td>
+            <td>60</td>
+            <td>240</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>워크샵·연차·휴가·출장 등 종일 일정 (기존 4B 취약 구간)</td>
+          </tr>
+          <tr>
+            <td><code>missing_date_needs_info</code></td>
+            <td>50</td>
+            <td>200</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>시간·제목은 있으나 날짜 누락된 약속</td>
+          </tr>
+          <tr>
+            <td><code>relative_date_and_business_time</code></td>
+            <td>70</td>
+            <td>350</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>내일/모레/다음주 화요일, 오전/오후 생략 업무시간</td>
+          </tr>
+          <tr>
+            <td><code>cancelled_or_unconfirmed</code></td>
+            <td>50</td>
+            <td>250</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>일정 논의 중 취소·보류·미확정 종료</td>
+          </tr>
+          <tr>
+            <td><code>multi_event_conversation</code></td>
+            <td>40</td>
+            <td>240</td>
+            <td><span class="badge blue">schedule</span> <span class="badge orange">chitchat</span></td>
+            <td>한 대화 안에 서로 다른 2개 일정 공존</td>
+          </tr>
+          <tr>
+            <td><code>task_action_item</code> <span class="badge violet">신규</span></td>
+            <td>100</td>
+            <td>500</td>
+            <td><span class="badge violet">task</span> <span class="badge orange">chitchat</span></td>
+            <td>담당자 자청·지시("제가 금요일까지 만들게요"), PR 리뷰, 문서 수정, 배포 요청, 마감 기한 유무 혼합</td>
+          </tr>
+          <tr>
+            <td><code>decision_record</code> <span class="badge violet">신규</span></td>
+            <td>80</td>
+            <td>400</td>
+            <td><span class="badge green">decision</span> <span class="badge orange">chitchat</span></td>
+            <td>기술·방향 선택지 논의 → 합의·확정("DB는 PostgreSQL로 가죠", "좋아요 그걸로 확정"), 단답 확정은 직전 문맥 의존</td>
+          </tr>
+          <tr>
+            <td><code>issue_report</code> <span class="badge violet">신규</span></td>
+            <td>80</td>
+            <td>400</td>
+            <td><span class="badge red">issue</span> <span class="badge orange">chitchat</span></td>
+            <td>버그 재현 제보("회원가입 버튼 누르면 500 에러 나요"), 에러 로그·상태코드, UI/성능 개선 요청</td>
+          </tr>
+          <tr>
+            <td><code>mixed_work_items</code> <span class="badge violet">신규</span></td>
+            <td>80</td>
+            <td>400</td>
+            <td><span class="badge blue">schedule</span> <span class="badge violet">task</span> <span class="badge green">decision</span> <span class="badge red">issue</span> <span class="badge orange">chitchat</span></td>
+            <td>회의 일정 + 준비 작업 + 결정 + 버그 제보가 한 대화에 섞인 실전 업무 대화 (multi-label 메시지 포함)</td>
+          </tr>
+          <tr>
+            <td><code>hard_negative_chitchat</code></td>
+            <td>80</td>
+            <td>400</td>
+            <td><span class="badge orange">chitchat</span></td>
+            <td>날짜·시간·과거 시제·가정 표현 함정 + 이미 해결된 에러 회고("어제 500 에러 났었는데 고쳐졌어요"), 과거 결정 언급, 사적 할 일("빨래 해야지")</td>
+          </tr>
+          <tr>
+            <td><code>pure_chitchat</code></td>
+            <td>60</td>
+            <td>300</td>
+            <td><span class="badge orange">chitchat</span></td>
+            <td>인사, 점심 메뉴, 날씨, 일상 잡담, 추임새</td>
+          </tr>
+          <tr>
+            <td><strong>합계</strong></td>
+            <td><strong>1,000</strong></td>
+            <td><strong>5,000</strong></td>
+            <td colspan="2"><strong>대화 기준 Train 700 / Val 150 / Test 150 (70/15/15%)</strong> → 메시지 약 3,500 / 750 / 750 + 외부 Holdout 500건</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">※ 분할은 대화(<code>conv_id</code>) 단위이며 카테고리별 대화 길이(4~6턴)가 달라, 메시지 수는 70/15/15%에 근사합니다. 실제 분할 메시지 수는 생성 시 기록합니다.</p>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span>비교 대상 ML 모델군 및 피처 설계</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>비교 모델 후보군 (모두 CPU 추론)</h3>
+          <ul>
+            <li><strong>M1. Rule-Only Baseline</strong>: 순수 정규식·키워드 규칙 점수 (하한선 확인)</li>
+            <li><strong>M2. TF-IDF + Logistic Regression</strong>: 문자(2~5gram) + 어절(1~2gram) + 규칙 피처, 초경량(&lt;2ms)</li>
+            <li><strong>M3. TF-IDF + Calibrated LinearSVC</strong>: 고차원 희소 텍스트에서 높은 선형 마진 분류기</li>
+            <li><strong>M4. SVD + Rule Features + LightGBM</strong>: 비선형 상호작용(규칙 피처 × 문맥 상태 × 텍스트 성분) 학습</li>
+            <li><strong>M5. Soft-Voting Ensemble (LR + LinearSVC + LightGBM)</strong>: 강점 결합 + Val 기반 임계치 최적화</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>핵심 피처 엔지니어링 (문맥 + 도메인 규칙)</h3>
+          <ul>
+            <li><strong>현재 메시지 텍스트</strong>: <code>char_wb(2,5)</code> + <code>word(1,2)</code> TF-IDF (조사/어미/오타 강건성)</li>
+            <li><strong>직전 문맥 텍스트</strong>: 최근 2개 메시지 텍스트 별도 TF-IDF (<code>"네 알겠습니다"</code> 등 단답 문맥 포착)</li>
+            <li><strong>시간·날짜 규칙 피처</strong>: 절대 날짜, 상대 날짜(내일/다음주), 시각, 종일 키워드(연차/워크샵/휴가)</li>
+            <li><strong>행위·의도 피처</strong>: 일정 키워드(회의/미팅/회식), Task 어미·담당 표현(<code>~해주세요</code>/<code>~까지</code>/<code>제가 ~할게요</code>/<code>부탁</code>), 동의/거절/취소 패턴</li>
+            <li><strong>결정 피처 (decision)</strong>: 확정·선택 표현(<code>~로 가죠</code>/<code>~로 하죠</code>/<code>확정</code>/<code>결정</code>), 직전 문맥의 선택지 제시(<code>A vs B</code>, 기술명 나열) + 현재 메시지 동의 패턴 결합</li>
+            <li><strong>이슈 피처 (issue)</strong>: 오류 표현(<code>에러</code>/<code>버그</code>/<code>안 돼요</code>/<code>멈춰요</code>), HTTP 상태코드·예외명 정규식(<code>[45]\d\d</code>, <code>Exception</code>), 재현 조건(<code>~누르면</code>/<code>~할 때</code>), 개선 요청(<code>개선</code>/<code>느려요</code>)</li>
+            <li><strong>음성(Negative) 시그널</strong>: 과거 시제(<code>어제</code>/<code>했어</code>/<code>봤어</code>), 의례·가정 표현, 잡담 시그널</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">4</span>라벨 정의 및 평가 프로토콜</h2>
+      <p>PC1이 분류하는 라벨은 요구사항 정의서에 근거한 4개 액션 라벨과 잡담(없음)으로 구성되며, 라벨별로 사용자 승인 후 실행되는 후속 동작이 다릅니다.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>라벨</th>
+            <th>근거 (요구사항 ID)</th>
+            <th>채팅 예시</th>
+            <th>승인 후 실행</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge blue">schedule</span> 일정·회의</td>
+            <td>UR-04, UR-07</td>
+            <td><code>"20일 오후 2시에 정기회의 해요"</code></td>
+            <td>구글 캘린더, 일정표, 회의 채널 예약</td>
+          </tr>
+          <tr>
+            <td><span class="badge violet">task</span> 할 일</td>
+            <td>UR-05, UR-06, UR-10</td>
+            <td><code>"로그인 API는 제가 금요일까지 만들게요"</code></td>
+            <td>Todo 생성, 대시보드 반영, 마감일이 있으면 일정표에도 등록</td>
+          </tr>
+          <tr>
+            <td><span class="badge green">decision</span> 결정사항</td>
+            <td>UR-05, UR-06, UR-08</td>
+            <td><code>"DB는 PostgreSQL로 가죠"</code> / <code>"좋아요 그걸로 확정"</code></td>
+            <td>자료실의 대화 요약에 저장</td>
+          </tr>
+          <tr>
+            <td><span class="badge red">issue</span> 버그·개선 요청</td>
+            <td>UR-07 (GitHub 이슈 생성)</td>
+            <td><code>"회원가입 버튼 누르면 500 에러 나요"</code></td>
+            <td>GitHub 이슈 생성</td>
+          </tr>
+          <tr>
+            <td><span class="badge orange">chitchat</span> 없음 (잡담)</td>
+            <td>—</td>
+            <td><code>"점심 뭐 먹지"</code></td>
+            <td>버림</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h3>라벨 경계 및 2진 ↔ 5-class 매핑 규칙</h3>
+          <ul>
+            <li><strong>원천 라벨은 multi-label</strong>: 메시지마다 <code>is_schedule</code>, <code>is_task</code>, <code>is_decision</code>, <code>is_issue</code>를 독립 저장하고, 모두 0이면 <code>chitchat</code>입니다. (예: <code>"500 에러 나는 거 제가 내일까지 고칠게요"</code> → issue=1, task=1)</li>
+            <li><strong>경계 규칙</strong>: ① 일정 시간·장소 합의(<code>"3시로 확정"</code>)는 <code>schedule</code>이며 <code>decision</code>은 일정 외 기술·방향·정책 결정에만 부여. ② Task의 마감일은 <code>schedule</code> 라벨을 만들지 않고 task 후속 동작(일정표 등록)으로 처리. ③ 이미 해결된 에러 회고·과거 결정 언급·사적 할 일은 <code>chitchat</code>.</li>
+            <li><strong>5-class 단일 라벨 변환 우선순위</strong>: <code>schedule &gt; issue &gt; task &gt; decision &gt; chitchat</code> (외부 시스템 연동이 강하고 구체적인 라벨 우선). Track 2 주 지표는 이 단일 라벨 기준이며, 보조로 라벨별 multi-label F1을 함께 보고합니다.</li>
+            <li><strong>Track 1 이진 매핑 (주 지표)</strong>: 500건 Holdout에는 일정 라벨만 있으므로 <code>schedule</code> 예측만 양성, <code>task</code>·<code>decision</code>·<code>issue</code>·<code>chitchat</code> 예측은 음성으로 처리합니다.</li>
+            <li><strong>Track 1 보조 지표</strong>: chitchat 외 4개 액션 라벨 중 하나라도 예측되면 양성으로 본 결과(PC2 호출 기준)를 병기합니다.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>평가 무결성 및 측정 조건</h3>
+          <ul>
+            <li><strong>모델·임계치 선택은 Val 750건으로만</strong> 수행합니다. 500건 Holdout은 최종 후보 1개 확정(커밋 해시 기록) 후 <strong>단 1회</strong> 평가하며, M1~M5의 Holdout 점수는 참고용으로만 기록하고 선택에 사용하지 않습니다.</li>
+            <li><strong>통계 검정</strong>: 대화 단위 Bootstrap 1,000회로 F1·Recall 및 ΔF1(ML − qwen)의 95% CI를 산출하고, 동일 500건 쌍대 예측에 McNemar exact test를 적용합니다.</li>
+            <li><strong>지연시간 측정 범위</strong>: 메시지 입력 → 문맥 결합 → 피처 추출 → 예측 출력까지 포함. in-process, 단일 스레드, batch=1, warm-up 50회 후 500건 × 3회 반복. CPU 모델명·RAM을 기록하고, LLM 기준선(HTTP 서버 호출 포함)과의 측정 조건 차이를 리포트에 명시합니다.</li>
+            <li><strong>합성 Test 한계</strong>: Track 2(Test 750)는 학습 데이터와 같은 생성기 분포라 낙관적일 수 있으므로, 최종 Go/No-Go의 주 판정은 Track 1(실제 Holdout 500건)로 합니다.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">5</span>평가 지표 및 성공 기준 (Go / No-Go)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>평가 트랙</th>
+            <th>데이터셋</th>
+            <th>기준선 (qwen3.5-4b)</th>
+            <th>ML 대체 성공 기준</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Track 1. 이진 일정 감지 (1:1 공정 비교)</strong></td>
+            <td>기존 <code>dummy_chats_500.json</code> (500건, 미학습)</td>
+            <td>Acc 88.40% · Prec 86.23%<br><strong>Rec 92.25% · F1 89.14%</strong><br>평균 834.1ms (P95 1,541.8ms)</td>
+            <td><strong>F1 ≥ 89.0%</strong> &amp; <strong>Recall ≥ 92.0%</strong><br>
+              <strong>비열등성</strong>: ΔF1 95% CI 하한 <strong>≥ −2.0%p</strong>, McNemar 유의한 열화 없음 (p ≥ 0.05 또는 ML 우위)<br>
+              평균 지연 <strong>≤ 30ms</strong> (25배+ 단축) · P95 <strong>≤ 50ms</strong><br>
+              CPU 전용(VRAM 0 GB) · 프로세스 RAM <strong>≤ 500MB</strong> · 모델 파일 <strong>≤ 100MB</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Track 1-b. 1차 게이트 효율</strong></td>
+            <td>기존 <code>dummy_chats_500.json</code> (500건)</td>
+            <td>잡담 차단율(Specificity) <strong>84.30%</strong> (204/242)<br>PC2 호출 비율 55.20% (276/500)</td>
+            <td>잡담 차단율 <strong>≥ 84.0%</strong> (Recall 기준 동시 충족 시)<br>PC2 호출 비율 baseline 이하</td>
+          </tr>
+          <tr>
+            <td><strong>Track 2. 5-Class 분리 (일정/할 일/결정/이슈/잡담)</strong></td>
+            <td>신규 5,000건 중 Test 750건 (대화 단위 분리)</td>
+            <td>(신규 지표)</td>
+            <td><strong>Macro-F1 ≥ 86.0%</strong><br>Schedule F1 ≥ 90% · Task F1 ≥ 88% · Issue F1 ≥ 88%<br>Decision F1 ≥ 80% (문맥 의존 단답 포함) · Chitchat F1 ≥ 88%<br><span class="note">합성 분포 내 평가 — 보조 판정</span></td>
+          </tr>
+          <tr>
+            <td><strong>Track 3. 스레드 그룹핑 &amp; 파이프라인 연동</strong></td>
+            <td><code>dummy_chats_500.json</code> (100대화)</td>
+            <td><code>multi_event</code> Card Match 16.67%</td>
+            <td><code>run_classify</code> 호환 어댑터 <strong>500건 전 건 오류 0건</strong><br><code>multi_event</code> Card Match <strong>≥ 50%</strong><br><code>all_day</code> 카테고리 Recall baseline 대비 비열화 없음</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">※ Track 1-b의 baseline 수치는 Acc 88.40% · Prec 86.23% · Rec 92.25%에서 역산한 혼동행렬(TP 238 · FN 20 · FP 38 · TN 204)에 근거하며, 원본 결과 파일과 대조해 확정합니다. 마진(−2.0%p), P95·RAM·Card Match 목표치는 제안값입니다.</p>
+    </section>
+
+    <section>
+      <h2><span class="num">6</span>실행 단계 및 산출물</h2>
+      <div class="phases">
+        <div class="phase">
+          <div class="phase-no">STEP 1</div>
+          <div class="phase-title">브랜치 &amp; 계획서</div>
+          <div class="phase-desc"><code>feat/ml-pc1-benchmark-5000</code> 분기 및 HTML 계획서 작성</div>
+        </div>
+        <div class="phase">
+          <div class="phase-no">STEP 2</div>
+          <div class="phase-title">5,000건 데이터셋</div>
+          <div class="phase-desc">14개 카테고리 1,000대화 / 5,000메시지 생성기, 대화 단위 Stratified 분할 및 500건 중복 검사</div>
+        </div>
+        <div class="phase">
+          <div class="phase-no">STEP 3</div>
+          <div class="phase-title">피처 &amp; ML 모듈</div>
+          <div class="phase-desc">문맥+규칙+TF-IDF 파이프라인, M1~M5 모델 학습 및 저장</div>
+        </div>
+        <div class="phase">
+          <div class="phase-no">STEP 4</div>
+          <div class="phase-title">벤치마크 비교</div>
+          <div class="phase-desc">Val로 최종 모델 확정 → 500건 1회 평가(Bootstrap CI·McNemar) + Test 750건 5-class 측정</div>
+        </div>
+        <div class="phase">
+          <div class="phase-no">STEP 5</div>
+          <div class="phase-title">결과 리포트</div>
+          <div class="phase-desc">오류 분석, 카테고리별 비교표, HTML 최종 보고서 및 코드 통합</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>산출물 경로</th>
+            <th>설명</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>docs/ML_PC1_BENCHMARK_PLAN.html</code></td>
+            <td>본 실험 계획서 (HTML / PDF 인쇄 지원)</td>
+          </tr>
+          <tr>
+            <td><code>benchmark/dataset_generator_5000.py</code></td>
+            <td>14개 카테고리 5,000건 대화 데이터셋 생성기 (schedule/task/decision/issue multi-label 라벨, 대화 단위 Train/Val/Test 분할 포함)</td>
+          </tr>
+          <tr>
+            <td><code>benchmark/check_overlap.py</code></td>
+            <td>5,000건 ↔ 500건 Holdout 완전 일치·근사 중복(문자 3-gram Jaccard) 검사 리포트</td>
+          </tr>
+          <tr>
+            <td><code>ml_pc1/features.py</code>, <code>ml_pc1/classifier.py</code></td>
+            <td>문맥+규칙+텍스트 피처 추출기, 경량 ML 분류기 및 스레드 매칭 어댑터</td>
+          </tr>
+          <tr>
+            <td><code>benchmark/run_ml_benchmark.py</code></td>
+            <td>M1~M5 학습·Val 기반 모델/임계치 선택, <code>qwen3.5-4b</code>(500건) 대비 1:1 비교 및 Bootstrap CI·McNemar 검정, 지연시간 측정 스크립트</td>
+          </tr>
+          <tr>
+            <td><code>docs/ML_PC1_BENCHMARK_REPORT.html</code></td>
+            <td>최종 벤치마크 비교 리포트 (정확도·지연시간·카테고리별 분석)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer class="footer">
+      <span>Repository: 1217_date_test · Branch: feat/ml-pc1-benchmark-5000</span>
+      <span>Baseline: qwen3.5-4b (F1 89.14%, 834.1ms)</span>
+    </footer>
+  </article>
+</body>
+</html>

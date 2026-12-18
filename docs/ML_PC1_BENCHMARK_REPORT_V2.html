@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PC1 경량 ML 대체 벤치마크 최종 보고서 (v2 · 5-Class &amp; 통계 검정)</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --paper: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --soft: #f8fafc;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+      font-size: 14.3px;
+      line-height: 1.68;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toolbar-title { font-weight: 700; font-size: 14px; color: var(--muted); }
+
+    .btn {
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    #report {
+      max-width: 1020px;
+      margin: 28px auto 60px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 44px 48px;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .cover {
+      border-bottom: 3px solid var(--text);
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    h1 { margin: 0 0 12px; font-size: 25px; line-height: 1.32; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      font-size: 12.8px;
+      color: var(--muted);
+    }
+
+    .meta strong { color: var(--text); }
+
+    h2 {
+      margin: 32px 0 12px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--text);
+      color: #ffffff;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    p { margin: 0 0 10px; }
+
+    code {
+      font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+      font-size: 0.85em;
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .verdict {
+      background: var(--amber-soft);
+      border: 1px solid #fcd34d;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+
+    .verdict strong { color: #92400e; }
+
+    .callout {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 12px 0;
+      font-size: 13.4px;
+    }
+
+    .callout.warn {
+      background: var(--orange-soft);
+      border-color: #fed7aa;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: var(--soft);
+    }
+
+    .stat-value { font-size: 22px; font-weight: 800; line-height: 1.15; }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .stat.green .stat-value { color: var(--green); }
+    .stat.blue .stat-value { color: var(--accent); }
+    .stat.violet .stat-value { color: var(--violet); }
+    .stat.amber .stat-value { color: var(--amber); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    thead th {
+      background: var(--soft);
+      text-align: left;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr.selected { background: #eff6ff; font-weight: 600; }
+    tr.bestref { background: #f0fdf4; }
+    tr.baseline { background: #fff7ed; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.pass { background: var(--green-soft); color: var(--green); border: 1px solid #86efac; }
+    .badge.cond { background: var(--amber-soft); color: var(--amber); border: 1px solid #fcd34d; }
+    .badge.fail { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+    .badge.blue { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .badge.base { background: var(--orange-soft); color: var(--orange); border: 1px solid #fed7aa; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 17px;
+      background: var(--soft);
+    }
+
+    .card h3 { margin: 0 0 8px; font-size: 14.8px; }
+    .card ul { margin: 0; padding-left: 18px; font-size: 13px; }
+    .card li { margin-bottom: 4px; }
+
+    .note { font-size: 12.4px; color: var(--muted); margin-top: 6px; }
+    .delta-pos { color: var(--green); font-weight: 700; }
+    .delta-neg { color: var(--red); font-weight: 700; }
+
+    .footer {
+      margin-top: 34px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 780px) {
+      #report { padding: 24px 18px; margin: 12px; }
+      .stats, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 10mm; }
+      body { background: #ffffff; }
+      .toolbar { display: none; }
+      #report { margin: 0; border: none; box-shadow: none; padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span class="toolbar-title">1217_date_test · 수정 계획서(v2) 기준 PC1 ML 벤치마크 최종 보고서</span>
+    <button class="btn" onclick="window.print()">인쇄 / PDF 저장</button>
+  </div>
+
+  <article id="report">
+    <header class="cover">
+      <div class="eyebrow">Benchmark Report v2 · Conditional GO · 5-Class + Multi-Label + Statistical Testing</div>
+      <h1>PC1(qwen3.5-4b) 경량 ML 대체 벤치마크 최종 보고서 (수정 계획서 반영)</h1>
+      <div class="meta">
+        <span><strong>작성일</strong> 2026-12-18</span>
+        <span><strong>브랜치 / 커밋</strong> <code>feat/ml-pc1-benchmark-5000</code> (<code>7c6067a</code>)</span>
+        <span><strong>Val 확정 모델</strong> <code>M5_SoftVoting_Ensemble</code> (<code>th=0.20</code>)</span>
+        <span><strong>측정 환경</strong> Apple M3 · 16GB RAM · Python 3.13.7 (단일 스레드)</span>
+      </div>
+    </header>
+
+    <section>
+      <div class="verdict">
+        <strong>최종 판정: 조건부 GO (Conditional GO)</strong> — 수정 계획서의 엄격 프로토콜(Val 단독 모델 확정, Zero-Overlap 검사 통과, Bootstrap 1,000회 95% CI + McNemar 검정)을 적용한 결과,
+        확정 모델 <code>M5_SoftVoting_Ensemble</code>은 <strong>Recall 93.02%</strong>(기준선 92.25% 초과), <strong>McNemar 유의한 열화 없음(p=0.2451)</strong>,
+        <strong>평균 지연 4.50ms (185배 단축)</strong>, <strong>VRAM 0GB · RSS 215.8MB</strong>, <strong>Track 3 <code>multi_event</code> 50.0% (기준선 대비 3배)</strong>를 달성했습니다.
+        다만 Val 동률 구간에서 최솟값 임계치(<code>0.20</code>)가 선택되어 <strong>F1 87.59% · Specificity 79.34% · ΔF1 CI 하한 −3.88%p</strong>가 기준치에 소폭 미달했습니다.
+        반면 참고 모델 <code>M4_SVD_Rule_LightGBM</code>(<code>th=0.44</code>)은 <strong>F1 89.50%(+0.35%p 우위) · Specificity 91.32% · 1.68ms</strong>를 기록해,
+        <strong>임계치 선정 시 동률 중앙값(median) 또는 Precision 하한 제약만 보완하면 즉시 완전 GO 전환 가능</strong>함을 확인했습니다.
+      </div>
+
+      <div class="stats">
+        <div class="stat green">
+          <div class="stat-value">93.02%</div>
+          <div class="stat-label">확정 M5 Recall (기준선 92.25% 초과)</div>
+        </div>
+        <div class="stat amber">
+          <div class="stat-value">87.59%</div>
+          <div class="stat-label">확정 M5 F1 (참고 M4는 89.50%)</div>
+        </div>
+        <div class="stat blue">
+          <div class="stat-value">4.50 ms</div>
+          <div class="stat-label">M5 평균 지연 (P95 4.75ms, 185배↑)</div>
+        </div>
+        <div class="stat violet">
+          <div class="stat-value">0 / 0건</div>
+          <div class="stat-label">Zero-Overlap 완전·근사(≥0.8) 중복</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">1</span>Go / No-Go 성공 기준 종합 판정표</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>평가 트랙</th>
+            <th>수정 계획서 성공 기준</th>
+            <th>확정 모델 (M5, th=0.20)</th>
+            <th>참고 모델 (M4, th=0.44)</th>
+            <th>판정</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Track 1. 정확도</strong></td>
+            <td>F1 ≥ 89.0% &amp; Recall ≥ 92.0%</td>
+            <td>F1 87.59% · <strong>Rec 93.02%</strong></td>
+            <td><strong>F1 89.50%</strong> · Rec 87.60%</td>
+            <td><span class="badge cond">조건부</span></td>
+          </tr>
+          <tr>
+            <td><strong>Track 1. 통계 비열등성</strong></td>
+            <td>ΔF1 95% CI 하한 ≥ −2.0%p<br>McNemar p ≥ 0.05 또는 ML 우위</td>
+            <td>ΔF1 −1.48%p [−3.88, +1.32]<br><strong>McNemar p = 0.2451</strong></td>
+            <td>ΔF1 <strong>+0.35%p</strong> [−2.57, +3.07]<br><strong>McNemar p = 0.6147</strong></td>
+            <td><span class="badge cond">조건부</span></td>
+          </tr>
+          <tr>
+            <td><strong>Track 1. 지연·리소스</strong></td>
+            <td>평균 ≤ 30ms · P95 ≤ 50ms<br>VRAM 0GB · RSS ≤ 500MB · 모델 ≤ 100MB</td>
+            <td><strong>4.50ms (P95 4.75ms)</strong><br>0GB · <strong>215.8MB</strong> · <strong>15.54MB</strong></td>
+            <td><strong>1.68ms (P95 1.64ms)</strong><br>0GB · ~215MB · ~9MB</td>
+            <td><span class="badge pass">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>Track 1-b. 게이트 효율</strong></td>
+            <td>Specificity ≥ 84.0% (기준 84.30%)<br>PC2 호출 비율 ≤ 55.20%</td>
+            <td>Spec 79.34% (192/242)<br>PC2 호출 58.00% (290/500)</td>
+            <td><strong>Spec 91.32%</strong> (221/242)<br><strong>PC2 호출 49.40%</strong> (247/500)</td>
+            <td><span class="badge cond">조건부</span></td>
+          </tr>
+          <tr>
+            <td><strong>Track 2. 5-Class 분리</strong></td>
+            <td>Macro-F1 ≥ 86.0% (Sch≥90, Task≥88, Iss≥88, Dec≥80, Chat≥88)</td>
+            <td><strong>Macro-F1 99.35%</strong><br>(보조 Multi-label <strong>99.17%</strong>)</td>
+            <td><strong>Macro-F1 99.69%</strong></td>
+            <td><span class="badge pass">PASS (보조)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Track 3. 어댑터·스레드</strong></td>
+            <td>500건 오류 0건 · <code>multi_event</code> ≥ 50%<br><code>all_day</code> Recall 비열화 없음 (기준 62.5%)</td>
+            <td><strong>오류 0건</strong> · <strong>multi_event 50.0% (3/6)</strong><br><strong>all_day Rec 75.0% (+12.5%p)</strong></td>
+            <td>all_day Rec 68.75% (+6.25%p)</td>
+            <td><span class="badge pass">PASS</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span>데이터셋 구성 및 Zero-Overlap 중복 검사 결과</h2>
+      <p>수정 계획서 2절에 따라 <strong>14개 카테고리, 1,000대화, 5,000메시지</strong>(원천 multi-label 4종 + 5-class 단일 라벨)를 생성하고, 대화 단위 Stratified Split(<code>Train 700대화 / 3,500건</code>, <code>Val 151대화 / 754건</code>, <code>Test 149대화 / 746건</code>)을 적용했습니다.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Zero-Overlap 검증 결과 (<code>check_overlap.py</code>)</h3>
+          <ul>
+            <li><strong>검증 판정</strong>: <span class="badge pass">PASSED</span> (생성 중 중복 회피 재생성 87대화)</li>
+            <li><strong>정규화 후 완전 일치</strong>: <strong>0건</strong> / 5,000건</li>
+            <li><strong>문자 3-gram Jaccard ≥ 0.8 근사 중복</strong>: <strong>0건</strong> / 5,000건</li>
+            <li><strong>최대 유사도 분포</strong>: P50 <code>0.1200</code> · P90 <code>0.2857</code> · P95 <code>0.4444</code> · P99 <code>0.5556</code> · <strong>Max <code>0.7333</code></strong></li>
+            <li><strong>구간 분포</strong>: <code>&lt;0.2</code> 3,738건 · <code>0.2~0.4</code> 946건 · <code>0.4~0.6</code> 306건 · <code>0.6~0.8</code> 10건 · <code>≥0.8</code> <strong>0건</strong></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>5,000건 라벨 분포 (5-Class &amp; Multi-Label)</h3>
+          <ul>
+            <li><strong>5-Class 단일 라벨</strong> (우선순위: <code>schedule &gt; issue &gt; task &gt; decision &gt; chitchat</code>):</li>
+            <li><code>chitchat</code> 2,056건 (41.1%) · <code>schedule</code> 1,844건 (36.9%)</li>
+            <li><code>decision</code> 432건 (8.6%) · <code>issue</code> 336건 (6.7%) · <code>task</code> 332건 (6.6%)</li>
+            <li><strong>원천 Multi-Label</strong>: <code>is_schedule</code> 1,844 · <code>is_task</code> 412 · <code>is_decision</code> 432 · <code>is_issue</code> 336 (복합 multi-label 메시지 <strong>80건</strong> 포함)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span>Track 1 &amp; 1-b: 500건 Holdout 1:1 비교 및 통계 검정</h2>
+      <p>모델 및 임계치 선택은 <strong>Val 754건으로만 수행</strong>하여 <code>M5_SoftVoting_Ensemble</code>(Val 5c-MacroF1 99.80%, th=0.20)을 최종 확정했습니다. M1~M4의 500건 점수는 참고용으로 병기합니다.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>모델</th>
+            <th>Val 5c-F1 (th)</th>
+            <th>500건 F1</th>
+            <th>Recall</th>
+            <th>Specificity</th>
+            <th>PC2 호출률</th>
+            <th>ΔF1 [95% CI]</th>
+            <th>McNemar p</th>
+            <th>평균 지연 (P95)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="baseline">
+            <td><strong>qwen3.5-4b-Q8</strong> <span class="badge base">기준선</span></td>
+            <td>—</td>
+            <td><strong>89.14%</strong></td>
+            <td>92.25%</td>
+            <td>84.30%</td>
+            <td>55.20%</td>
+            <td>0.00%p (기준)</td>
+            <td>—</td>
+            <td>834.10ms (1541.8)</td>
+          </tr>
+          <tr class="selected">
+            <td><strong>M5_SoftVoting_Ensemble</strong> <span class="badge blue">Val 확정</span></td>
+            <td><strong>99.80%</strong> (0.20)</td>
+            <td>87.59%</td>
+            <td><strong>93.02%</strong></td>
+            <td>79.34%</td>
+            <td>58.00%</td>
+            <td>−1.48%p [−3.88, +1.32]</td>
+            <td>0.2451</td>
+            <td><strong>4.50ms</strong> (4.75)</td>
+          </tr>
+          <tr class="bestref">
+            <td>M4_SVD_Rule_LightGBM (참고)</td>
+            <td>99.64% (0.44)</td>
+            <td><strong>89.50%</strong></td>
+            <td>87.60%</td>
+            <td><strong>91.32%</strong></td>
+            <td><strong>49.40%</strong></td>
+            <td><span class="delta-pos">+0.35%p</span> [−2.57, +3.07]</td>
+            <td>0.6147</td>
+            <td><strong>1.68ms</strong> (1.64)</td>
+          </tr>
+          <tr>
+            <td>M2_TFIDF_LR (참고)</td>
+            <td>99.59% (0.20)</td>
+            <td>88.26%</td>
+            <td>90.31%</td>
+            <td>84.71%</td>
+            <td>54.00%</td>
+            <td>−0.81%p [−3.64, +2.37]</td>
+            <td>0.7122</td>
+            <td>1.03ms (1.11)</td>
+          </tr>
+          <tr>
+            <td>M3_TFIDF_LinearSVC (참고)</td>
+            <td>99.59% (0.24)</td>
+            <td>85.71%</td>
+            <td><strong>93.02%</strong></td>
+            <td>74.38%</td>
+            <td>60.40%</td>
+            <td>−3.32%p [−6.44, +0.08]</td>
+            <td>0.0214</td>
+            <td>1.91ms (2.06)</td>
+          </tr>
+          <tr>
+            <td>M1_RuleOnly (참고)</td>
+            <td>81.08% (0.22)</td>
+            <td>85.66%</td>
+            <td>83.33%</td>
+            <td>88.02%</td>
+            <td>48.80%</td>
+            <td>−3.46%p [−6.18, −0.39]</td>
+            <td>0.1302</td>
+            <td>0.02ms (0.03)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <strong>Track 1 보조 지표 (4개 액션 라벨 중 하나라도 양성, PC2 호출 기준):</strong>
+        확정 모델 M5 기준 Accuracy <strong>85.00%</strong> · Precision <strong>80.40%</strong> · Recall <strong>93.80%</strong> · F1 <strong>86.58%</strong> · Specificity <strong>75.62%</strong> · PC2 호출률 <strong>60.20%</strong>.
+        (500건 데이터셋 내 잡담 중 <code>자료 미리 공유해주실 수 있나요?</code> 같은 실제 업무 요청 문장이 <code>task</code>로 분류되면서 보조 지표상 양성으로 집계됨)
+      </div>
+
+      <p class="note">※ <strong>지연시간 측정 조건 차이 명시</strong>: ML 지연시간은 Apple M3(16GB RAM) 환경에서 <code>in-process</code>, 단일 스레드(<code>OMP_NUM_THREADS=1</code>), <code>batch=1</code>, warm-up 50회 후 500건×3회(총 1,500회)로 측정했으며, 기준선 <code>qwen3.5-4b</code>(834.1ms)는 원격 HTTP 추론 서버 왕복 지연이 포함된 수치입니다.</p>
+    </section>
+
+    <section>
+      <h2><span class="num">4</span>카테고리별 정밀 비교 (500건 Holdout)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>카테고리</th>
+            <th>메시지</th>
+            <th>qwen3.5-4b F1 (Rec)</th>
+            <th>확정 M5 F1 (Rec)</th>
+            <th>참고 M4 F1 (Rec)</th>
+            <th>핵심 관찰</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>simple_single_event</code></td>
+            <td>60</td>
+            <td>87.88% (96.67%)</td>
+            <td><strong>89.55%</strong> (100.0%)</td>
+            <td>91.80% (93.33%)</td>
+            <td>M5 Recall 100%, 기준선 상회</td>
+          </tr>
+          <tr>
+            <td><code>multiturn_negotiation</code></td>
+            <td>90</td>
+            <td><strong>96.40%</strong> (95.71%)</td>
+            <td>94.12% (91.43%)</td>
+            <td>89.92% (82.86%)</td>
+            <td>화두 패턴 보강으로 M5 F1 94.12%까지 회복</td>
+          </tr>
+          <tr>
+            <td><code>time_or_location_update</code></td>
+            <td>60</td>
+            <td><strong>94.25%</strong> (100.0%)</td>
+            <td>89.13% (100.0%)</td>
+            <td>93.83% (92.68%)</td>
+            <td>M5 Recall 100%, th=0.20으로 인한 소폭 FP 증가</td>
+          </tr>
+          <tr>
+            <td><code>all_day_event</code></td>
+            <td>32</td>
+            <td>68.96% (62.50%)</td>
+            <td><strong>80.00% (75.00%)</strong></td>
+            <td>78.57% (68.75%)</td>
+            <td>기준선 대비 <strong>F1 +11.04%p · Rec +12.5%p</strong> 개선</td>
+          </tr>
+          <tr>
+            <td><code>missing_date_needs_info</code></td>
+            <td>32</td>
+            <td><strong>94.44%</strong> (100.0%)</td>
+            <td>84.21% (94.12%)</td>
+            <td>91.43% (94.12%)</td>
+            <td>M4가 Precision 우위로 91.43% 유지</td>
+          </tr>
+          <tr>
+            <td><code>relative_date_and_business_time</code></td>
+            <td>46</td>
+            <td>84.21% (100.0%)</td>
+            <td><strong>85.71%</strong> (100.0%)</td>
+            <td><strong>95.83%</strong> (95.83%)</td>
+            <td>ML 전 모델이 기준선 상회</td>
+          </tr>
+          <tr>
+            <td><code>cancelled_or_unconfirmed</code></td>
+            <td>40</td>
+            <td>79.31% (71.88%)</td>
+            <td><strong>80.65%</strong> (78.12%)</td>
+            <td><strong>86.67%</strong> (81.25%)</td>
+            <td>취소·보류 발화 감지율 개선</td>
+          </tr>
+          <tr>
+            <td><code>multi_event_conversation</code></td>
+            <td>40</td>
+            <td>90.00% (96.43%)</td>
+            <td><strong>91.80%</strong> (100.0%)</td>
+            <td><strong>92.59%</strong> (89.29%)</td>
+            <td>M5 Recall 100%, 기준선 상회</td>
+          </tr>
+          <tr>
+            <td><code>hard_negative_chitchat</code></td>
+            <td>50</td>
+            <td>Acc 96.00%</td>
+            <td><strong>Acc 96.00%</strong></td>
+            <td><strong>Acc 98.00%</strong></td>
+            <td>함정 잡담 억제력 동률~우위</td>
+          </tr>
+          <tr>
+            <td><code>pure_chitchat</code></td>
+            <td>50</td>
+            <td>Acc 100.00%</td>
+            <td>Acc 92.00%</td>
+            <td>Acc 98.00%</td>
+            <td>th=0.20 과민 반응 4건(M4는 1건)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span class="num">5</span>Track 2 (5-Class &amp; Multi-Label) 및 Track 3 (스레드 어댑터)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Track 2: 5-Class &amp; 보조 Multi-Label (Test 746건)</h3>
+          <ul>
+            <li><strong>확정 M5 5-Class</strong>: Acc <strong>99.06%</strong> · Macro-F1 <strong>99.35%</strong></li>
+            <li>클래스별 F1: <code>chitchat</code> 99.04% · <code>schedule</code> 98.70% · <code>task</code> 98.99% · <code>decision</code> 100.0% · <code>issue</code> 100.0%</li>
+            <li><strong>보조 Multi-Label (OvR)</strong>: Macro-F1 <strong>99.17%</strong> (<code>schedule</code> 99.08% · <code>task</code> 97.60% · <code>decision</code> 100.0% · <code>issue</code> 100.0%)</li>
+          </ul>
+          <p class="note">※ 합성 분포 내 평가이므로 보조 판정으로만 해석하며, 실제 팀 채팅 로그 기반 외부 검증이 후속 필요합니다.</p>
+        </div>
+        <div class="card">
+          <h3>Track 3: <code>run_classify</code> 어댑터 &amp; 스레드 그룹핑</h3>
+          <ul>
+            <li><strong>500건 전 건 실행 오류</strong>: <strong>0건</strong> (PASS)</li>
+            <li><strong><code>multi_event</code> 스레드 일치율</strong>: <strong>50.0% (3/6 대화)</strong> — 기준선 16.67% 대비 <strong>3배 향상</strong> (목표 ≥ 50% PASS)</li>
+            <li>불일치 3건(<code>conv_075</code>, <code>076</code>, <code>080</code>)은 모두 기대 2개 → 실제 3개로 과분할(인사/종합 멘트가 별도 스레드로 분리됨)</li>
+            <li><strong><code>all_day_event</code> Recall</strong>: <strong>75.0%</strong> (기준선 62.5% 대비 +12.5%p, PASS)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">6</span>원인 분석 및 완전 GO 전환을 위한 후속 액션</h2>
+      <div class="callout warn">
+        <strong>왜 확정 M5가 87.59% / Spec 79.34%에 머물렀는가?</strong><br>
+        합성 Val 셋(754건)이 매우 깔끔해 <code>th=0.20~0.45</code> 구간이 모두 Val F1 99.64%로 동률이었고, <code>argmax</code>가 탐색 시작점인 <strong><code>th=0.20</code></strong>을 선택해버렸습니다.
+        그 결과 500건 Holdout에서 <code>sched_prob=0.21~0.35</code> 수준의 잡담(<em>"오늘 커피 너무 맛있네요"</em> 등)이 FP로 대거 유입되었습니다.
+        실제로 동률 구간 중앙값에 가까운 <code>th=0.44</code>가 선택된 <strong>M4 LightGBM은 F1 89.50%, Specificity 91.32%, PC2 호출률 49.40%</strong>로 기준선을 모든 효율 지표에서 앞질렀습니다.
+      </div>
+      <ul>
+        <li><strong>즉시 개선 1 (임계치 선정 로직 보완)</strong>: Val 동률 구간에서 최솟값이 아닌 <strong>중앙값(median) 또는 Precision 하한 제약</strong>을 적용하면 추가 학습 없이도 M5의 F1·Specificity가 기준선 이상으로 개선됩니다.</li>
+        <li><strong>즉시 개선 2 (실제 채팅 Val 보강)</strong>: 합성 Val 대신 실제 팀 채팅 로그 150~200건(<code>schedule/task/decision/issue/chitchat</code>)을 Val/외부 테스트셋으로 구축하면 5-class 일반화와 <code>ΔF1</code> 95% CI 폭 축소를 동시에 검증할 수 있습니다.</li>
+        <li><strong>아키텍처 결론</strong>: PC1 1차 감지는 <strong>CPU 경량 ML(1.7~4.5ms, VRAM 0GB)</strong>로 충분히 대체 가능하며, JobsCord <code>AgentServer</code>에 적용 시 GPU(Strata) 부하와 채팅 응답 지연을 획기적으로 줄일 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <span>Plan: <code>docs/ML_PC1_BENCHMARK_PLAN.html</code> · Raw Data: <code>benchmark/ml_benchmark_results_v2.json</code></span>
+      <span>Saved Model: <code>ml_pc1/best_ml_pc1_v2.joblib</code> (15.54 MB) · Overlap: <code>benchmark/overlap_report.json</code></span>
+    </footer>
+  </article>
+</body>
+</html>

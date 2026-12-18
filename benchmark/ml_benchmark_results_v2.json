@@ -1,0 +1,2012 @@
+{
+  "plan_version": "v2 (5-class + multi-label + Bootstrap CI + McNemar)",
+  "system_info": {
+    "os": "Darwin 24.6.0",
+    "python": "3.13.7",
+    "cpu": "Apple M3",
+    "total_ram_gb": 16.0,
+    "process_peak_rss_mb": 228.2,
+    "git_commit": "7c6067a"
+  },
+  "selected_model": "M5_SoftVoting_Ensemble",
+  "selected_model_size_mb": 15.6,
+  "overlap_check": {
+    "exact_match_count": 0,
+    "near_dup_ge_0_8_count": 0,
+    "passed": true,
+    "max_similarity_distribution": {
+      "count_checked": 5000,
+      "min": 0.0,
+      "p50": 0.1143,
+      "p90": 0.2857,
+      "p95": 0.4444,
+      "p99": 0.5556,
+      "max": 0.7333,
+      "bins": {
+        "<0.2": 3769,
+        "0.2-0.4": 920,
+        "0.4-0.6": 303,
+        "0.6-0.8": 8,
+        ">=0.8": 0
+      }
+    },
+    "top_closest_pairs": [
+      {
+        "msg_5000": "d5k_0888_m4",
+        "msg_500": "c082_m4",
+        "jaccard": 0.7333,
+        "text_5000": "아침 길 미끄럽지 않았으면 좋겠네요",
+        "text_500": "출근길 미끄럽지 않았으면 좋겠네요"
+      },
+      {
+        "msg_5000": "d5k_0914_m4",
+        "msg_500": "c082_m4",
+        "jaccard": 0.7333,
+        "text_5000": "아침 길 미끄럽지 않았으면 좋겠네요",
+        "text_500": "출근길 미끄럽지 않았으면 좋겠네요"
+      },
+      {
+        "msg_5000": "d5k_0915_m4",
+        "msg_500": "c082_m4",
+        "jaccard": 0.7333,
+        "text_5000": "아침 길 미끄럽지 않았으면 좋겠네요",
+        "text_500": "출근길 미끄럽지 않았으면 좋겠네요"
+      },
+      {
+        "msg_5000": "d5k_0923_m4",
+        "msg_500": "c082_m4",
+        "jaccard": 0.7333,
+        "text_5000": "아침 길 미끄럽지 않았으면 좋겠네요",
+        "text_500": "출근길 미끄럽지 않았으면 좋겠네요"
+      },
+      {
+        "msg_5000": "d5k_0928_m4",
+        "msg_500": "c082_m4",
+        "jaccard": 0.7333,
+        "text_5000": "아침 길 미끄럽지 않았으면 좋겠네요",
+        "text_500": "출근길 미끄럽지 않았으면 좋겠네요"
+      },
+      {
+        "msg_5000": "d5k_0930_m4",
+        "msg_500": "c082_m4",
+        "jaccard": 0.7333,
+        "text_5000": "아침 길 미끄럽지 않았으면 좋겠네요",
+        "text_500": "출근길 미끄럽지 않았으면 좋겠네요"
+      },
+      {
+        "msg_5000": "d5k_0110_m4",
+        "msg_500": "c050_m3",
+        "jaccard": 0.6667,
+        "text_5000": "저는 11시 괜찮습니다!",
+        "text_500": "네 11시 괜찮습니다."
+      },
+      {
+        "msg_5000": "d5k_0125_m3",
+        "msg_500": "c016_m3",
+        "jaccard": 0.6364,
+        "text_5000": "3시 반는 다른 미팅이 있어서 3시는 어떠세요?",
+        "text_500": "월요일 2시는 다른 미팅이 있어서 3시는 어떠세요?"
+      },
+      {
+        "msg_5000": "d5k_0135_m3",
+        "msg_500": "c016_m3",
+        "jaccard": 0.5909,
+        "text_5000": "4시는 다른 미팅이 있어서 2시는 어떠세요?",
+        "text_500": "월요일 2시는 다른 미팅이 있어서 3시는 어떠세요?"
+      },
+      {
+        "msg_5000": "d5k_0179_m3",
+        "msg_500": "c016_m3",
+        "jaccard": 0.5909,
+        "text_5000": "3시는 다른 미팅이 있어서 1시는 어떠세요?",
+        "text_500": "월요일 2시는 다른 미팅이 있어서 3시는 어떠세요?"
+      }
+    ],
+    "exact_matches": [],
+    "near_dups": []
+  },
+  "qwen35_4b_baseline": {
+    "model": "qwen3.5-4b-Q8 (LLM)",
+    "accuracy": 88.4,
+    "precision": 86.23,
+    "recall": 92.25,
+    "f1": 89.14,
+    "tp": 238,
+    "tn": 204,
+    "fp": 38,
+    "fn": 20,
+    "specificity": 84.3,
+    "pc2_call_rate": 55.2,
+    "avg_ms": 834.1,
+    "p50_ms": 932.1,
+    "p95_ms": 1541.8,
+    "by_category": {
+      "simple_single_event": {
+        "acc": 86.67,
+        "prec": 80.56,
+        "rec": 96.67,
+        "f1": 87.88,
+        "avg_ms": 878.8
+      },
+      "multiturn_negotiation": {
+        "acc": 94.44,
+        "prec": 97.1,
+        "rec": 95.71,
+        "f1": 96.4,
+        "avg_ms": 1068.5
+      },
+      "time_or_location_update": {
+        "acc": 91.67,
+        "prec": 89.13,
+        "rec": 100.0,
+        "f1": 94.25,
+        "avg_ms": 1151.2
+      },
+      "all_day_event": {
+        "acc": 71.88,
+        "prec": 76.92,
+        "rec": 62.5,
+        "f1": 68.96,
+        "avg_ms": 631.6
+      },
+      "missing_date_needs_info": {
+        "acc": 93.75,
+        "prec": 89.47,
+        "rec": 100.0,
+        "f1": 94.44,
+        "avg_ms": 798.1
+      },
+      "relative_date_and_business_time": {
+        "acc": 80.43,
+        "prec": 72.73,
+        "rec": 100.0,
+        "f1": 84.21,
+        "avg_ms": 952.1
+      },
+      "cancelled_or_unconfirmed": {
+        "acc": 70.0,
+        "prec": 88.46,
+        "rec": 71.88,
+        "f1": 79.31,
+        "avg_ms": 823.6
+      },
+      "multi_event_conversation": {
+        "acc": 85.0,
+        "prec": 84.38,
+        "rec": 96.43,
+        "f1": 90.0,
+        "avg_ms": 1044.7
+      },
+      "hard_negative_chitchat": {
+        "acc": 96.0,
+        "prec": 0.0,
+        "rec": 0.0,
+        "f1": 0.0,
+        "avg_ms": 361.0
+      },
+      "pure_chitchat": {
+        "acc": 100.0,
+        "prec": 0.0,
+        "rec": 0.0,
+        "f1": 0.0,
+        "avg_ms": 335.4
+      }
+    }
+  },
+  "models": {
+    "M1_RuleOnly": {
+      "selected_by_val": false,
+      "train_sec": 0.0,
+      "val": {
+        "threshold": 0.22,
+        "val_binary_f1": 89.49,
+        "val_5class_macro_f1": 80.6
+      },
+      "track1_holdout_500": {
+        "threshold": 0.22,
+        "accuracy": 85.6,
+        "precision": 88.11,
+        "recall": 83.33,
+        "f1": 85.66,
+        "tp": 215,
+        "tn": 213,
+        "fp": 29,
+        "fn": 43,
+        "specificity": 88.02,
+        "pc2_call_rate": 48.8,
+        "aux_action_any": {
+          "accuracy": 84.0,
+          "precision": 80.69,
+          "recall": 90.7,
+          "f1": 85.4,
+          "specificity": 76.86,
+          "pc2_call_rate": 58.0
+        },
+        "latency": {
+          "samples": 500,
+          "avg_ms": 0.022,
+          "p50_ms": 0.022,
+          "p95_ms": 0.03,
+          "p99_ms": 0.033
+        },
+        "stats": {
+          "n_bootstrap": 1000,
+          "ml_f1_95ci": [
+            82.78,
+            88.54
+          ],
+          "ml_recall_95ci": [
+            78.62,
+            87.87
+          ],
+          "qwen_f1_95ci": [
+            86.14,
+            91.64
+          ],
+          "delta_f1_mean": -3.46,
+          "delta_f1_95ci": [
+            -6.18,
+            -0.39
+          ],
+          "mcnemar": {
+            "n01_ml_better": 30,
+            "n10_qwen_better": 44,
+            "discordant_total": 74,
+            "exact_p_value": 0.1302,
+            "ml_superior_or_non_inferior": false
+          }
+        },
+        "by_category": {
+          "simple_single_event": {
+            "msgs": 60,
+            "acc": 88.33,
+            "prec": 87.1,
+            "rec": 90.0,
+            "f1": 88.52
+          },
+          "multiturn_negotiation": {
+            "msgs": 90,
+            "acc": 84.44,
+            "prec": 96.67,
+            "rec": 82.86,
+            "f1": 89.23
+          },
+          "time_or_location_update": {
+            "msgs": 60,
+            "acc": 81.67,
+            "prec": 85.71,
+            "rec": 87.8,
+            "f1": 86.75
+          },
+          "all_day_event": {
+            "msgs": 32,
+            "acc": 78.12,
+            "prec": 90.91,
+            "rec": 62.5,
+            "f1": 74.07
+          },
+          "missing_date_needs_info": {
+            "msgs": 32,
+            "acc": 90.62,
+            "prec": 88.89,
+            "rec": 94.12,
+            "f1": 91.43
+          },
+          "relative_date_and_business_time": {
+            "msgs": 46,
+            "acc": 91.3,
+            "prec": 88.46,
+            "rec": 95.83,
+            "f1": 92.0
+          },
+          "cancelled_or_unconfirmed": {
+            "msgs": 40,
+            "acc": 67.5,
+            "prec": 91.3,
+            "rec": 65.62,
+            "f1": 76.36
+          },
+          "multi_event_conversation": {
+            "msgs": 40,
+            "acc": 80.0,
+            "prec": 85.71,
+            "rec": 85.71,
+            "f1": 85.71
+          },
+          "hard_negative_chitchat": {
+            "msgs": 50,
+            "acc": 92.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          },
+          "pure_chitchat": {
+            "msgs": 50,
+            "acc": 98.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          }
+        },
+        "error_count": 72,
+        "sample_errors": [
+          {
+            "msg_id": "c001_m3",
+            "category": "simple_single_event",
+            "text": "네 알겠습니다! 참석할게요.",
+            "prev_1": "12월 18일 오후 2시부터 3시까지 3층 대회의실에서 팀 주간회의 합니다.",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.147
+          },
+          {
+            "msg_id": "c003_m1",
+            "category": "simple_single_event",
+            "text": "외근 일정 공유드려요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.427
+          },
+          {
+            "msg_id": "c006_m1",
+            "category": "simple_single_event",
+            "text": "릴리즈 전 점검해야 할 것 같아요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.379
+          },
+          {
+            "msg_id": "c008_m3",
+            "category": "simple_single_event",
+            "text": "알겠습니다 참석할게요.",
+            "prev_1": "12월 29일 오후 2시에 4층 소회의실에서 보안 점검 회의 진행해요.",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.147
+          },
+          {
+            "msg_id": "c013_m2",
+            "category": "simple_single_event",
+            "text": "12월 23일 밤 10시부터 11시까지 서버 배포 작업 예정입니다.",
+            "prev_1": "트래픽 적은 시간에 진행할게요",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.007
+          },
+          {
+            "msg_id": "c014_m1",
+            "category": "simple_single_event",
+            "text": "데모 환경 테스트 완료했습니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.427
+          },
+          {
+            "msg_id": "c015_m1",
+            "category": "simple_single_event",
+            "text": "새해 첫 일정 안내드립니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.427
+          },
+          {
+            "msg_id": "c016_m6",
+            "category": "multiturn_negotiation",
+            "text": "감사합니다~",
+            "prev_1": "그럼 다음주 월요일 오후 3시, 회의실 B로 확정할게요.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.633
+          },
+          {
+            "msg_id": "c018_m1",
+            "category": "multiturn_negotiation",
+            "text": "내일 팀 점심 같이 먹어요!",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.215
+          },
+          {
+            "msg_id": "c018_m4",
+            "category": "multiturn_negotiation",
+            "text": "오 좋네요 12시 30분으로 가죠!",
+            "prev_1": "12시는 줄이 길어서 12시 30분에 을지로 칼국수 어때요?",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.041
+          },
+          {
+            "msg_id": "c019_m3",
+            "category": "multiturn_negotiation",
+            "text": "1시는 점심 직후라 2시부터 3시까지가 좋겠어요.",
+            "prev_1": "12월 23일 오후 1시에 API 스펙 협의할까요?",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.217
+          },
+          {
+            "msg_id": "c021_m4",
+            "category": "multiturn_negotiation",
+            "text": "네 3시로 하죠! 라운지에서 편하게 얘기해요.",
+            "prev_1": "2시에 치과 예약이 있어서 3시는 괜찮을까요?",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.175
+          },
+          {
+            "msg_id": "c021_m5",
+            "category": "multiturn_negotiation",
+            "text": "배려 감사합니다!",
+            "prev_1": "네 3시로 하죠! 라운지에서 편하게 얘기해요.",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.194
+          },
+          {
+            "msg_id": "c023_m1",
+            "category": "multiturn_negotiation",
+            "text": "부하 테스트 결과 같이 봐야죠",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.112
+          },
+          {
+            "msg_id": "c023_m3",
+            "category": "multiturn_negotiation",
+            "text": "오후에 외근 있어서 오전 10시부터 11시까지는 어떨까요?",
+            "prev_1": "12월 29일 오후 2시 어때요?",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.217
+          }
+        ]
+      },
+      "track2_test_5class": {
+        "test_size": 746,
+        "accuracy": 86.19,
+        "macro_f1": 83.33,
+        "per_class": {
+          "chitchat": {
+            "precision": 90.7,
+            "recall": 88.35,
+            "f1": 89.51,
+            "support": 309
+          },
+          "schedule": {
+            "precision": 96.49,
+            "recall": 80.88,
+            "f1": 88.0,
+            "support": 272
+          },
+          "task": {
+            "precision": 54.02,
+            "recall": 94.0,
+            "f1": 68.61,
+            "support": 50
+          },
+          "decision": {
+            "precision": 70.59,
+            "recall": 92.31,
+            "f1": 80.0,
+            "support": 65
+          },
+          "issue": {
+            "precision": 95.56,
+            "recall": 86.0,
+            "f1": 90.53,
+            "support": 50
+          }
+        },
+        "confusion_matrix": [
+          [
+            273,
+            6,
+            17,
+            11,
+            2
+          ],
+          [
+            23,
+            220,
+            15,
+            14,
+            0
+          ],
+          [
+            1,
+            2,
+            47,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            1,
+            60,
+            0
+          ],
+          [
+            0,
+            0,
+            7,
+            0,
+            43
+          ]
+        ]
+      }
+    },
+    "M2_TFIDF_LR": {
+      "selected_by_val": false,
+      "train_sec": 0.53,
+      "val": {
+        "threshold": 0.245,
+        "val_binary_f1": 99.82,
+        "val_5class_macro_f1": 99.66
+      },
+      "track1_holdout_500": {
+        "threshold": 0.245,
+        "accuracy": 87.4,
+        "precision": 86.25,
+        "recall": 89.92,
+        "f1": 88.05,
+        "tp": 232,
+        "tn": 205,
+        "fp": 37,
+        "fn": 26,
+        "specificity": 84.71,
+        "pc2_call_rate": 53.8,
+        "aux_action_any": {
+          "accuracy": 86.4,
+          "precision": 83.69,
+          "recall": 91.47,
+          "f1": 87.41,
+          "specificity": 80.99,
+          "pc2_call_rate": 56.4
+        },
+        "latency": {
+          "samples": 500,
+          "avg_ms": 1.062,
+          "p50_ms": 1.019,
+          "p95_ms": 1.147,
+          "p99_ms": 1.309
+        },
+        "stats": {
+          "n_bootstrap": 1000,
+          "ml_f1_95ci": [
+            85.25,
+            90.65
+          ],
+          "ml_recall_95ci": [
+            85.94,
+            93.29
+          ],
+          "qwen_f1_95ci": [
+            86.14,
+            91.64
+          ],
+          "delta_f1_mean": -1.02,
+          "delta_f1_95ci": [
+            -3.79,
+            2.12
+          ],
+          "mcnemar": {
+            "n01_ml_better": 30,
+            "n10_qwen_better": 35,
+            "discordant_total": 65,
+            "exact_p_value": 0.6201,
+            "ml_superior_or_non_inferior": false
+          }
+        },
+        "by_category": {
+          "simple_single_event": {
+            "msgs": 60,
+            "acc": 95.0,
+            "prec": 93.55,
+            "rec": 96.67,
+            "f1": 95.08
+          },
+          "multiturn_negotiation": {
+            "msgs": 90,
+            "acc": 87.78,
+            "prec": 96.83,
+            "rec": 87.14,
+            "f1": 91.73
+          },
+          "time_or_location_update": {
+            "msgs": 60,
+            "acc": 81.67,
+            "prec": 81.25,
+            "rec": 95.12,
+            "f1": 87.64
+          },
+          "all_day_event": {
+            "msgs": 32,
+            "acc": 78.12,
+            "prec": 84.62,
+            "rec": 68.75,
+            "f1": 75.86
+          },
+          "missing_date_needs_info": {
+            "msgs": 32,
+            "acc": 90.62,
+            "prec": 88.89,
+            "rec": 94.12,
+            "f1": 91.43
+          },
+          "relative_date_and_business_time": {
+            "msgs": 46,
+            "acc": 86.96,
+            "prec": 80.0,
+            "rec": 100.0,
+            "f1": 88.89
+          },
+          "cancelled_or_unconfirmed": {
+            "msgs": 40,
+            "acc": 72.5,
+            "prec": 86.21,
+            "rec": 78.12,
+            "f1": 81.97
+          },
+          "multi_event_conversation": {
+            "msgs": 40,
+            "acc": 87.5,
+            "prec": 87.1,
+            "rec": 96.43,
+            "f1": 91.53
+          },
+          "hard_negative_chitchat": {
+            "msgs": 50,
+            "acc": 90.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          },
+          "pure_chitchat": {
+            "msgs": 50,
+            "acc": 98.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          }
+        },
+        "error_count": 63,
+        "sample_errors": [
+          {
+            "msg_id": "c007_m4",
+            "category": "simple_single_event",
+            "text": "환영합니다~",
+            "prev_1": "네 준비해둘게요!",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.308
+          },
+          {
+            "msg_id": "c013_m1",
+            "category": "simple_single_event",
+            "text": "트래픽 적은 시간에 진행할게요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.461
+          },
+          {
+            "msg_id": "c013_m2",
+            "category": "simple_single_event",
+            "text": "12월 23일 밤 10시부터 11시까지 서버 배포 작업 예정입니다.",
+            "prev_1": "트래픽 적은 시간에 진행할게요",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.002
+          },
+          {
+            "msg_id": "c016_m6",
+            "category": "multiturn_negotiation",
+            "text": "감사합니다~",
+            "prev_1": "그럼 다음주 월요일 오후 3시, 회의실 B로 확정할게요.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.981
+          },
+          {
+            "msg_id": "c018_m1",
+            "category": "multiturn_negotiation",
+            "text": "내일 팀 점심 같이 먹어요!",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.006
+          },
+          {
+            "msg_id": "c018_m5",
+            "category": "multiturn_negotiation",
+            "text": "찬성입니다!",
+            "prev_1": "오 좋네요 12시 30분으로 가죠!",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.231
+          },
+          {
+            "msg_id": "c022_m1",
+            "category": "multiturn_negotiation",
+            "text": "파트너사 측에서 미팅 요청이 왔어요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.038
+          },
+          {
+            "msg_id": "c022_m5",
+            "category": "multiturn_negotiation",
+            "text": "네 확정 회신 보내겠습니다.",
+            "prev_1": "그럼 28일 오후 2시 30분으로 확정해주세요.",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.244
+          },
+          {
+            "msg_id": "c023_m1",
+            "category": "multiturn_negotiation",
+            "text": "부하 테스트 결과 같이 봐야죠",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.005
+          },
+          {
+            "msg_id": "c024_m1",
+            "category": "multiturn_negotiation",
+            "text": "모바일 홈 화면 개편 논의해야 해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.089
+          },
+          {
+            "msg_id": "c027_m1",
+            "category": "multiturn_negotiation",
+            "text": "4분기 성과 리뷰 면담 잡으려고 해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.027
+          },
+          {
+            "msg_id": "c028_m1",
+            "category": "multiturn_negotiation",
+            "text": "스토어 심사 넣기 전에 마지막 체크해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.002
+          },
+          {
+            "msg_id": "c029_m6",
+            "category": "multiturn_negotiation",
+            "text": "질문지 공유해주세요~",
+            "prev_1": "네 24일 13시 30분 줌으로 확정합니다.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.316
+          },
+          {
+            "msg_id": "c030_m2",
+            "category": "multiturn_negotiation",
+            "text": "내일 오후 4시에 잠깐 모일까요?",
+            "prev_1": "송년회 레크리에이션 정해야죠!",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.005
+          },
+          {
+            "msg_id": "c032_m5",
+            "category": "time_or_location_update",
+            "text": "감사합니다!",
+            "prev_1": "알겠습니다 4층 회의실로 갈게요.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.999
+          }
+        ]
+      },
+      "track2_test_5class": {
+        "test_size": 746,
+        "accuracy": 98.93,
+        "macro_f1": 99.11,
+        "per_class": {
+          "chitchat": {
+            "precision": 98.4,
+            "recall": 99.68,
+            "f1": 99.04,
+            "support": 309
+          },
+          "schedule": {
+            "precision": 99.25,
+            "recall": 97.79,
+            "f1": 98.52,
+            "support": 272
+          },
+          "task": {
+            "precision": 98.0,
+            "recall": 98.0,
+            "f1": 98.0,
+            "support": 50
+          },
+          "decision": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 65
+          },
+          "issue": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 50
+          }
+        },
+        "confusion_matrix": [
+          [
+            308,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            266,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            49,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            65,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            50
+          ]
+        ]
+      }
+    },
+    "M3_TFIDF_LinearSVC": {
+      "selected_by_val": false,
+      "train_sec": 0.81,
+      "val": {
+        "threshold": 0.29,
+        "val_binary_f1": 100.0,
+        "val_5class_macro_f1": 99.73
+      },
+      "track1_holdout_500": {
+        "threshold": 0.29,
+        "accuracy": 86.8,
+        "precision": 83.33,
+        "recall": 93.02,
+        "f1": 87.91,
+        "tp": 240,
+        "tn": 194,
+        "fp": 48,
+        "fn": 18,
+        "specificity": 80.17,
+        "pc2_call_rate": 57.6,
+        "aux_action_any": {
+          "accuracy": 85.8,
+          "precision": 81.48,
+          "recall": 93.8,
+          "f1": 87.21,
+          "specificity": 77.27,
+          "pc2_call_rate": 59.4
+        },
+        "latency": {
+          "samples": 500,
+          "avg_ms": 2.102,
+          "p50_ms": 1.905,
+          "p95_ms": 2.26,
+          "p99_ms": 4.382
+        },
+        "stats": {
+          "n_bootstrap": 1000,
+          "ml_f1_95ci": [
+            85.55,
+            90.18
+          ],
+          "ml_recall_95ci": [
+            90.14,
+            95.44
+          ],
+          "qwen_f1_95ci": [
+            86.14,
+            91.64
+          ],
+          "delta_f1_mean": -1.15,
+          "delta_f1_95ci": [
+            -3.9,
+            1.91
+          ],
+          "mcnemar": {
+            "n01_ml_better": 33,
+            "n10_qwen_better": 41,
+            "discordant_total": 74,
+            "exact_p_value": 0.416,
+            "ml_superior_or_non_inferior": false
+          }
+        },
+        "by_category": {
+          "simple_single_event": {
+            "msgs": 60,
+            "acc": 91.67,
+            "prec": 85.71,
+            "rec": 100.0,
+            "f1": 92.31
+          },
+          "multiturn_negotiation": {
+            "msgs": 90,
+            "acc": 90.0,
+            "prec": 98.41,
+            "rec": 88.57,
+            "f1": 93.23
+          },
+          "time_or_location_update": {
+            "msgs": 60,
+            "acc": 81.67,
+            "prec": 80.0,
+            "rec": 97.56,
+            "f1": 87.91
+          },
+          "all_day_event": {
+            "msgs": 32,
+            "acc": 84.38,
+            "prec": 86.67,
+            "rec": 81.25,
+            "f1": 83.87
+          },
+          "missing_date_needs_info": {
+            "msgs": 32,
+            "acc": 81.25,
+            "prec": 76.19,
+            "rec": 94.12,
+            "f1": 84.21
+          },
+          "relative_date_and_business_time": {
+            "msgs": 46,
+            "acc": 80.43,
+            "prec": 72.73,
+            "rec": 100.0,
+            "f1": 84.21
+          },
+          "cancelled_or_unconfirmed": {
+            "msgs": 40,
+            "acc": 77.5,
+            "prec": 84.85,
+            "rec": 87.5,
+            "f1": 86.15
+          },
+          "multi_event_conversation": {
+            "msgs": 40,
+            "acc": 87.5,
+            "prec": 87.1,
+            "rec": 96.43,
+            "f1": 91.53
+          },
+          "hard_negative_chitchat": {
+            "msgs": 50,
+            "acc": 90.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          },
+          "pure_chitchat": {
+            "msgs": 50,
+            "acc": 96.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          }
+        },
+        "error_count": 66,
+        "sample_errors": [
+          {
+            "msg_id": "c007_m4",
+            "category": "simple_single_event",
+            "text": "환영합니다~",
+            "prev_1": "네 준비해둘게요!",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.527
+          },
+          {
+            "msg_id": "c010_m1",
+            "category": "simple_single_event",
+            "text": "내년 계획 정리해야 합니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.303
+          },
+          {
+            "msg_id": "c013_m1",
+            "category": "simple_single_event",
+            "text": "트래픽 적은 시간에 진행할게요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.553
+          },
+          {
+            "msg_id": "c014_m1",
+            "category": "simple_single_event",
+            "text": "데모 환경 테스트 완료했습니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.368
+          },
+          {
+            "msg_id": "c015_m4",
+            "category": "simple_single_event",
+            "text": "미리 새해 복 많이 받으세요!",
+            "prev_1": "네 일정 등록해두겠습니다.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.319
+          },
+          {
+            "msg_id": "c016_m6",
+            "category": "multiturn_negotiation",
+            "text": "감사합니다~",
+            "prev_1": "그럼 다음주 월요일 오후 3시, 회의실 B로 확정할게요.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.898
+          },
+          {
+            "msg_id": "c018_m1",
+            "category": "multiturn_negotiation",
+            "text": "내일 팀 점심 같이 먹어요!",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.092
+          },
+          {
+            "msg_id": "c022_m1",
+            "category": "multiturn_negotiation",
+            "text": "파트너사 측에서 미팅 요청이 왔어요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.201
+          },
+          {
+            "msg_id": "c023_m1",
+            "category": "multiturn_negotiation",
+            "text": "부하 테스트 결과 같이 봐야죠",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.1
+          },
+          {
+            "msg_id": "c024_m1",
+            "category": "multiturn_negotiation",
+            "text": "모바일 홈 화면 개편 논의해야 해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.212
+          },
+          {
+            "msg_id": "c025_m3",
+            "category": "multiturn_negotiation",
+            "text": "8시는 좀 늦으니 7시부터 8시까지 온라인으로 하죠.",
+            "prev_1": "12월 21일 저녁 8시 괜찮으세요?",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.265
+          },
+          {
+            "msg_id": "c027_m1",
+            "category": "multiturn_negotiation",
+            "text": "4분기 성과 리뷰 면담 잡으려고 해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.169
+          },
+          {
+            "msg_id": "c028_m1",
+            "category": "multiturn_negotiation",
+            "text": "스토어 심사 넣기 전에 마지막 체크해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.055
+          },
+          {
+            "msg_id": "c030_m2",
+            "category": "multiturn_negotiation",
+            "text": "내일 오후 4시에 잠깐 모일까요?",
+            "prev_1": "송년회 레크리에이션 정해야죠!",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.147
+          },
+          {
+            "msg_id": "c032_m5",
+            "category": "time_or_location_update",
+            "text": "감사합니다!",
+            "prev_1": "알겠습니다 4층 회의실로 갈게요.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.947
+          }
+        ]
+      },
+      "track2_test_5class": {
+        "test_size": 746,
+        "accuracy": 99.33,
+        "macro_f1": 99.48,
+        "per_class": {
+          "chitchat": {
+            "precision": 99.04,
+            "recall": 99.68,
+            "f1": 99.35,
+            "support": 309
+          },
+          "schedule": {
+            "precision": 99.26,
+            "recall": 98.9,
+            "f1": 99.08,
+            "support": 272
+          },
+          "task": {
+            "precision": 100.0,
+            "recall": 98.0,
+            "f1": 98.99,
+            "support": 50
+          },
+          "decision": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 65
+          },
+          "issue": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 50
+          }
+        },
+        "confusion_matrix": [
+          [
+            308,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            269,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            49,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            65,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            50
+          ]
+        ]
+      }
+    },
+    "M4_SVD_Rule_LightGBM": {
+      "selected_by_val": false,
+      "train_sec": 2.68,
+      "val": {
+        "threshold": 0.72,
+        "val_binary_f1": 99.28,
+        "val_5class_macro_f1": 98.99
+      },
+      "track1_holdout_500": {
+        "threshold": 0.72,
+        "accuracy": 89.4,
+        "precision": 93.99,
+        "recall": 84.88,
+        "f1": 89.21,
+        "tp": 219,
+        "tn": 228,
+        "fp": 14,
+        "fn": 39,
+        "specificity": 94.21,
+        "pc2_call_rate": 46.6,
+        "aux_action_any": {
+          "accuracy": 89.0,
+          "precision": 90.76,
+          "recall": 87.6,
+          "f1": 89.15,
+          "specificity": 90.5,
+          "pc2_call_rate": 49.8
+        },
+        "latency": {
+          "samples": 500,
+          "avg_ms": 1.472,
+          "p50_ms": 1.459,
+          "p95_ms": 1.59,
+          "p99_ms": 1.808
+        },
+        "stats": {
+          "n_bootstrap": 1000,
+          "ml_f1_95ci": [
+            86.33,
+            91.93
+          ],
+          "ml_recall_95ci": [
+            80.65,
+            88.89
+          ],
+          "qwen_f1_95ci": [
+            86.14,
+            91.64
+          ],
+          "delta_f1_mean": 0.06,
+          "delta_f1_95ci": [
+            -3.04,
+            3.39
+          ],
+          "mcnemar": {
+            "n01_ml_better": 37,
+            "n10_qwen_better": 32,
+            "discordant_total": 69,
+            "exact_p_value": 0.6305,
+            "ml_superior_or_non_inferior": false
+          }
+        },
+        "by_category": {
+          "simple_single_event": {
+            "msgs": 60,
+            "acc": 90.0,
+            "prec": 87.5,
+            "rec": 93.33,
+            "f1": 90.32
+          },
+          "multiturn_negotiation": {
+            "msgs": 90,
+            "acc": 82.22,
+            "prec": 100.0,
+            "rec": 77.14,
+            "f1": 87.1
+          },
+          "time_or_location_update": {
+            "msgs": 60,
+            "acc": 93.33,
+            "prec": 97.44,
+            "rec": 92.68,
+            "f1": 95.0
+          },
+          "all_day_event": {
+            "msgs": 32,
+            "acc": 84.38,
+            "prec": 92.31,
+            "rec": 75.0,
+            "f1": 82.76
+          },
+          "missing_date_needs_info": {
+            "msgs": 32,
+            "acc": 96.88,
+            "prec": 100.0,
+            "rec": 94.12,
+            "f1": 96.97
+          },
+          "relative_date_and_business_time": {
+            "msgs": 46,
+            "acc": 95.65,
+            "prec": 92.31,
+            "rec": 100.0,
+            "f1": 96.0
+          },
+          "cancelled_or_unconfirmed": {
+            "msgs": 40,
+            "acc": 75.0,
+            "prec": 95.83,
+            "rec": 71.88,
+            "f1": 82.14
+          },
+          "multi_event_conversation": {
+            "msgs": 40,
+            "acc": 82.5,
+            "prec": 88.89,
+            "rec": 85.71,
+            "f1": 87.27
+          },
+          "hard_negative_chitchat": {
+            "msgs": 50,
+            "acc": 100.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          },
+          "pure_chitchat": {
+            "msgs": 50,
+            "acc": 96.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          }
+        },
+        "error_count": 53,
+        "sample_errors": [
+          {
+            "msg_id": "c002_m4",
+            "category": "simple_single_event",
+            "text": "자료 미리 공유해주실 수 있나요?",
+            "prev_1": "확인했습니다~",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.815
+          },
+          {
+            "msg_id": "c003_m1",
+            "category": "simple_single_event",
+            "text": "외근 일정 공유드려요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.996
+          },
+          {
+            "msg_id": "c005_m3",
+            "category": "simple_single_event",
+            "text": "우와 맛있겠네요 참석합니다!",
+            "prev_1": "12월 24일 저녁 6시 30분에 판교 한우마을에서 연말 팀 회식 있습니다.",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.389
+          },
+          {
+            "msg_id": "c006_m2",
+            "category": "simple_single_event",
+            "text": "12월 18일 오후 4시부터 5시까지 회의실 C에서 QA 버그 트리아지 합시다.",
+            "prev_1": "릴리즈 전 점검해야 할 것 같아요",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.095
+          },
+          {
+            "msg_id": "c014_m1",
+            "category": "simple_single_event",
+            "text": "데모 환경 테스트 완료했습니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.999
+          },
+          {
+            "msg_id": "c015_m1",
+            "category": "simple_single_event",
+            "text": "새해 첫 일정 안내드립니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.981
+          },
+          {
+            "msg_id": "c018_m1",
+            "category": "multiturn_negotiation",
+            "text": "내일 팀 점심 같이 먹어요!",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.0
+          },
+          {
+            "msg_id": "c019_m2",
+            "category": "multiturn_negotiation",
+            "text": "12월 23일 오후 1시에 API 스펙 협의할까요?",
+            "prev_1": "결제 모듈 연동 얘기 좀 해야 할 것 같아요",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.035
+          },
+          {
+            "msg_id": "c019_m3",
+            "category": "multiturn_negotiation",
+            "text": "1시는 점심 직후라 2시부터 3시까지가 좋겠어요.",
+            "prev_1": "12월 23일 오후 1시에 API 스펙 협의할까요?",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.482
+          },
+          {
+            "msg_id": "c021_m4",
+            "category": "multiturn_negotiation",
+            "text": "네 3시로 하죠! 라운지에서 편하게 얘기해요.",
+            "prev_1": "2시에 치과 예약이 있어서 3시는 괜찮을까요?",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.034
+          },
+          {
+            "msg_id": "c021_m5",
+            "category": "multiturn_negotiation",
+            "text": "배려 감사합니다!",
+            "prev_1": "네 3시로 하죠! 라운지에서 편하게 얘기해요.",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.001
+          },
+          {
+            "msg_id": "c022_m1",
+            "category": "multiturn_negotiation",
+            "text": "파트너사 측에서 미팅 요청이 왔어요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.004
+          },
+          {
+            "msg_id": "c022_m4",
+            "category": "multiturn_negotiation",
+            "text": "그럼 28일 오후 2시 30분으로 확정해주세요.",
+            "prev_1": "오전은 어렵다고 하셔서 오후 2시 30분 여의도 IFC로 제안받았습니다.",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.236
+          },
+          {
+            "msg_id": "c023_m1",
+            "category": "multiturn_negotiation",
+            "text": "부하 테스트 결과 같이 봐야죠",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.0
+          },
+          {
+            "msg_id": "c024_m1",
+            "category": "multiturn_negotiation",
+            "text": "모바일 홈 화면 개편 논의해야 해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.0
+          }
+        ]
+      },
+      "track2_test_5class": {
+        "test_size": 746,
+        "accuracy": 99.6,
+        "macro_f1": 99.62,
+        "per_class": {
+          "chitchat": {
+            "precision": 99.36,
+            "recall": 100.0,
+            "f1": 99.68,
+            "support": 309
+          },
+          "schedule": {
+            "precision": 99.63,
+            "recall": 99.26,
+            "f1": 99.45,
+            "support": 272
+          },
+          "task": {
+            "precision": 100.0,
+            "recall": 98.0,
+            "f1": 98.99,
+            "support": 50
+          },
+          "decision": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 65
+          },
+          "issue": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 50
+          }
+        },
+        "confusion_matrix": [
+          [
+            309,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            270,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            49,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            65,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            50
+          ]
+        ]
+      }
+    },
+    "M5_SoftVoting_Ensemble": {
+      "selected_by_val": true,
+      "train_sec": 4.02,
+      "val": {
+        "threshold": 0.265,
+        "val_binary_f1": 99.82,
+        "val_5class_macro_f1": 99.8
+      },
+      "track1_holdout_500": {
+        "threshold": 0.265,
+        "accuracy": 88.2,
+        "precision": 85.92,
+        "recall": 92.25,
+        "f1": 88.97,
+        "tp": 238,
+        "tn": 203,
+        "fp": 39,
+        "fn": 20,
+        "specificity": 83.88,
+        "pc2_call_rate": 55.4,
+        "aux_action_any": {
+          "accuracy": 86.8,
+          "precision": 83.33,
+          "recall": 93.02,
+          "f1": 87.91,
+          "specificity": 80.17,
+          "pc2_call_rate": 57.6
+        },
+        "latency": {
+          "samples": 1500,
+          "avg_ms": 4.534,
+          "p50_ms": 4.453,
+          "p95_ms": 4.807,
+          "p99_ms": 5.185
+        },
+        "stats": {
+          "n_bootstrap": 1000,
+          "ml_f1_95ci": [
+            86.53,
+            91.34
+          ],
+          "ml_recall_95ci": [
+            89.06,
+            95.0
+          ],
+          "qwen_f1_95ci": [
+            86.14,
+            91.64
+          ],
+          "delta_f1_mean": -0.11,
+          "delta_f1_95ci": [
+            -2.59,
+            2.62
+          ],
+          "mcnemar": {
+            "n01_ml_better": 30,
+            "n10_qwen_better": 31,
+            "discordant_total": 61,
+            "exact_p_value": 1.0,
+            "ml_superior_or_non_inferior": false
+          }
+        },
+        "by_category": {
+          "simple_single_event": {
+            "msgs": 60,
+            "acc": 90.0,
+            "prec": 83.33,
+            "rec": 100.0,
+            "f1": 90.91
+          },
+          "multiturn_negotiation": {
+            "msgs": 90,
+            "acc": 91.11,
+            "prec": 98.44,
+            "rec": 90.0,
+            "f1": 94.03
+          },
+          "time_or_location_update": {
+            "msgs": 60,
+            "acc": 85.0,
+            "prec": 82.0,
+            "rec": 100.0,
+            "f1": 90.11
+          },
+          "all_day_event": {
+            "msgs": 32,
+            "acc": 81.25,
+            "prec": 85.71,
+            "rec": 75.0,
+            "f1": 80.0
+          },
+          "missing_date_needs_info": {
+            "msgs": 32,
+            "acc": 93.75,
+            "prec": 94.12,
+            "rec": 94.12,
+            "f1": 94.12
+          },
+          "relative_date_and_business_time": {
+            "msgs": 46,
+            "acc": 86.96,
+            "prec": 80.0,
+            "rec": 100.0,
+            "f1": 88.89
+          },
+          "cancelled_or_unconfirmed": {
+            "msgs": 40,
+            "acc": 72.5,
+            "prec": 86.21,
+            "rec": 78.12,
+            "f1": 81.97
+          },
+          "multi_event_conversation": {
+            "msgs": 40,
+            "acc": 87.5,
+            "prec": 87.1,
+            "rec": 96.43,
+            "f1": 91.53
+          },
+          "hard_negative_chitchat": {
+            "msgs": 50,
+            "acc": 92.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          },
+          "pure_chitchat": {
+            "msgs": 50,
+            "acc": 96.0,
+            "prec": 0.0,
+            "rec": 0.0,
+            "f1": 0.0
+          }
+        },
+        "error_count": 59,
+        "sample_errors": [
+          {
+            "msg_id": "c003_m1",
+            "category": "simple_single_event",
+            "text": "외근 일정 공유드려요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.351
+          },
+          {
+            "msg_id": "c006_m1",
+            "category": "simple_single_event",
+            "text": "릴리즈 전 점검해야 할 것 같아요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.275
+          },
+          {
+            "msg_id": "c007_m4",
+            "category": "simple_single_event",
+            "text": "환영합니다~",
+            "prev_1": "네 준비해둘게요!",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.312
+          },
+          {
+            "msg_id": "c013_m1",
+            "category": "simple_single_event",
+            "text": "트래픽 적은 시간에 진행할게요",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.379
+          },
+          {
+            "msg_id": "c014_m1",
+            "category": "simple_single_event",
+            "text": "데모 환경 테스트 완료했습니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.432
+          },
+          {
+            "msg_id": "c015_m1",
+            "category": "simple_single_event",
+            "text": "새해 첫 일정 안내드립니다",
+            "prev_1": "",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.346
+          },
+          {
+            "msg_id": "c016_m6",
+            "category": "multiturn_negotiation",
+            "text": "감사합니다~",
+            "prev_1": "그럼 다음주 월요일 오후 3시, 회의실 B로 확정할게요.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.709
+          },
+          {
+            "msg_id": "c018_m1",
+            "category": "multiturn_negotiation",
+            "text": "내일 팀 점심 같이 먹어요!",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.035
+          },
+          {
+            "msg_id": "c022_m1",
+            "category": "multiturn_negotiation",
+            "text": "파트너사 측에서 미팅 요청이 왔어요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.087
+          },
+          {
+            "msg_id": "c023_m1",
+            "category": "multiturn_negotiation",
+            "text": "부하 테스트 결과 같이 봐야죠",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.037
+          },
+          {
+            "msg_id": "c024_m1",
+            "category": "multiturn_negotiation",
+            "text": "모바일 홈 화면 개편 논의해야 해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.11
+          },
+          {
+            "msg_id": "c027_m1",
+            "category": "multiturn_negotiation",
+            "text": "4분기 성과 리뷰 면담 잡으려고 해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.07
+          },
+          {
+            "msg_id": "c028_m1",
+            "category": "multiturn_negotiation",
+            "text": "스토어 심사 넣기 전에 마지막 체크해요",
+            "prev_1": "",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.02
+          },
+          {
+            "msg_id": "c030_m2",
+            "category": "multiturn_negotiation",
+            "text": "내일 오후 4시에 잠깐 모일까요?",
+            "prev_1": "송년회 레크리에이션 정해야죠!",
+            "gt": "schedule",
+            "pred": "chitchat",
+            "sched_prob": 0.067
+          },
+          {
+            "msg_id": "c032_m5",
+            "category": "time_or_location_update",
+            "text": "감사합니다!",
+            "prev_1": "알겠습니다 4층 회의실로 갈게요.",
+            "gt": "chitchat",
+            "pred": "schedule",
+            "sched_prob": 0.733
+          }
+        ]
+      },
+      "track2_test_5class": {
+        "test_size": 746,
+        "accuracy": 99.2,
+        "macro_f1": 99.42,
+        "per_class": {
+          "chitchat": {
+            "precision": 98.72,
+            "recall": 99.68,
+            "f1": 99.19,
+            "support": 309
+          },
+          "schedule": {
+            "precision": 99.26,
+            "recall": 98.53,
+            "f1": 98.89,
+            "support": 272
+          },
+          "task": {
+            "precision": 100.0,
+            "recall": 98.0,
+            "f1": 98.99,
+            "support": 50
+          },
+          "decision": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 65
+          },
+          "issue": {
+            "precision": 100.0,
+            "recall": 100.0,
+            "f1": 100.0,
+            "support": 50
+          }
+        },
+        "confusion_matrix": [
+          [
+            308,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            268,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            49,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            65,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            50
+          ]
+        ]
+      }
+    }
+  },
+  "track2_multilabel_aux": {
+    "macro_f1": 99.17,
+    "per_label": {
+      "schedule": {
+        "precision": 99.26,
+        "recall": 98.9,
+        "f1": 99.08,
+        "support": 272
+      },
+      "task": {
+        "precision": 96.83,
+        "recall": 98.39,
+        "f1": 97.6,
+        "support": 62
+      },
+      "decision": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0,
+        "support": 65
+      },
+      "issue": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0,
+        "support": 50
+      }
+    }
+  },
+  "track3_adapter": {
+    "total_messages_processed": 500,
+    "adapter_errors": 0,
+    "multi_event_convs": 6,
+    "multi_event_thread_match_count": 3,
+    "multi_event_thread_match_rate": 50.0,
+    "multi_event_details": [
+      {
+        "conv_id": "conv_075",
+        "expected_threads": 2,
+        "actual_threads": 3,
+        "matched": false
+      },
+      {
+        "conv_id": "conv_076",
+        "expected_threads": 2,
+        "actual_threads": 3,
+        "matched": false
+      },
+      {
+        "conv_id": "conv_077",
+        "expected_threads": 2,
+        "actual_threads": 2,
+        "matched": true
+      },
+      {
+        "conv_id": "conv_078",
+        "expected_threads": 2,
+        "actual_threads": 2,
+        "matched": true
+      },
+      {
+        "conv_id": "conv_079",
+        "expected_threads": 2,
+        "actual_threads": 2,
+        "matched": true
+      },
+      {
+        "conv_id": "conv_080",
+        "expected_threads": 2,
+        "actual_threads": 3,
+        "matched": false
+      }
+    ]
+  }
+}

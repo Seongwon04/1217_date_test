@@ -35,6 +35,7 @@ from pipeline import (
     normalize_extract,
     run_classify,
     run_extract,
+    run_verify_action,
     title_key,
 )
 from schemas import ChatMessage, ExtractResult, Group
@@ -124,6 +125,7 @@ class RealtimePipeline:
         self._queue: asyncio.Queue = asyncio.Queue()
         self._worker: asyncio.Task | None = None
         self._pc2_lock = asyncio.Lock()  # PC2 는 한 번에 한 요청만
+        self._verify_tasks: set[asyncio.Task] = set()
         self._next_tid = 0
         self._card_counter = 0
 
@@ -151,7 +153,7 @@ class RealtimePipeline:
             await self._queue.put(None)
             await self._worker
         while True:
-            tasks = [t.pc2_task for t in self.threads if t.pc2_busy]
+            tasks = [t.pc2_task for t in self.threads if t.pc2_busy] + list(self._verify_tasks)
             if not tasks:
                 break
             await asyncio.gather(*tasks, return_exceptions=True)
@@ -161,7 +163,7 @@ class RealtimePipeline:
         """(테스트용) 입력 대기열과 PC2 태스크가 모두 끝날 때까지 기다린다."""
         await self._queue.join()
         while True:
-            tasks = [t.pc2_task for t in self.threads if t.pc2_busy]
+            tasks = [t.pc2_task for t in self.threads if t.pc2_busy] + list(self._verify_tasks)
             if not tasks:
                 return
             await asyncio.gather(*tasks, return_exceptions=True)
@@ -206,8 +208,12 @@ class RealtimePipeline:
             self._recent.append(msg)
 
         if not groups:
-            log.info("잡담: %s", msg.id)
-            self._notify(msg.id, "chat")
+            lbl = self.pc1.get_label(msg.id) if hasattr(self.pc1, "get_label") else None
+            status = lbl if lbl and lbl != "schedule" else "chat"
+            log.info("%s: %s", status, msg.id)
+            self._notify(msg.id, status)
+            if status in ("task", "decision", "issue"):
+                self._request_verify_action(context, msg, status)
             return
         self._notify(msg.id, "schedule")
 
@@ -281,6 +287,30 @@ class RealtimePipeline:
         t.dirty = True
         if not t.pc2_busy:
             t.pc2_task = asyncio.get_running_loop().create_task(self._extract_loop(t))
+
+    def _request_verify_action(
+        self, context: list[ChatMessage], msg: ChatMessage, candidate_label: str
+    ) -> None:
+        """PC1이 task/decision/issue로 감지한 메시지를 PC2로 2차 검증하고 오탐이면 UI를 잡담으로 정정한다."""
+        task = asyncio.get_running_loop().create_task(
+            self._verify_action_task(list(context), msg, candidate_label)
+        )
+        self._verify_tasks.add(task)
+        task.add_done_callback(self._verify_tasks.discard)
+
+    async def _verify_action_task(
+        self, context: list[ChatMessage], msg: ChatMessage, candidate_label: str
+    ) -> None:
+        try:
+            async with self._pc2_lock:
+                res = await run_verify_action(self.pc2, context, msg, candidate_label, self.verbose)
+        except Exception as e:  # noqa: BLE001
+            log.error("PC2 2차 검증 실패 [%s]: %s", msg.id, e)
+            return
+        final_status = res.label if res.is_valid else "chat"
+        if final_status != candidate_label:
+            log.info("PC2 2차 정정 [%s]: %s -> %s (%s)", msg.id, candidate_label, final_status, res.reason)
+            self._notify(msg.id, final_status)
 
     async def _extract_loop(self, t: Thread) -> None:
         while t.dirty:
@@ -389,7 +419,9 @@ class RealtimePipeline:
             log.warning("확정된 일정 %s 이 취소/미확정으로 보입니다(카드 변경 없음, 직접 확인 필요)",
                         t.card_id)
             return
-        log.info("일정 아님(is_event=false): 스레드 #%d", t.tid)
+        log.info("일정 아님(is_event=false): 스레드 #%d → UI 잡담 정정", t.tid)
+        for mid in list(t.messages):
+            self._notify(mid, "chat")
 
     # ================================================================ 카드
 

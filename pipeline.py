@@ -11,13 +11,15 @@ from typing import Callable
 
 from config import KST, TIMEZONE_NAME
 from llm import LLMClient
-from prompts import PC1_SYSTEM_PROMPT, PC2_SYSTEM_PROMPT
+from prompts import PC1_SYSTEM_PROMPT, PC2_SYSTEM_PROMPT, PC2_VERIFY_ACTION_PROMPT
 from schemas import (
     EXTRACT_SCHEMA,
+    VERIFY_ACTION_SCHEMA,
     ChatMessage,
     ClassifyResult,
     ExtractResult,
     Group,
+    VerifyActionResult,
     classify_schema,
 )
 
@@ -247,6 +249,18 @@ async def run_classify(
     verbose: bool = False,
 ) -> list[Group]:
     all_ids = [m.id for m in context + messages]
+    # 로컬 경량 ML PC1 클라이언트 지원 (hasattr 덕 타이핑으로 기존 LLMClient 100% 호환)
+    if hasattr(pc1, "classify"):
+        import time as _time
+
+        t0 = _time.perf_counter()
+        groups = pc1.classify(context, messages)
+        ms = (_time.perf_counter() - t0) * 1000.0
+        if verbose:
+            log.info("PC1-ML 응답 (%.2fms): %s", ms, [g.model_dump() for g in groups])
+        result = ClassifyResult(has_event=bool(groups), groups=groups)
+        return filter_groups(result, set(all_ids), {m.id for m in messages})
+
     payload = {
         "now": now_iso,
         "context": [m.model_dump() for m in context],
@@ -270,6 +284,26 @@ async def run_extract(
     if verbose:
         log.info("PC2 원본 응답: %s", raw)
     return ex
+
+
+async def run_verify_action(
+    pc2: LLMClient,
+    context: list[ChatMessage],
+    message: ChatMessage,
+    candidate_label: str,
+    verbose: bool = False,
+) -> VerifyActionResult:
+    payload = {
+        "context": [m.model_dump() for m in context[-4:]],
+        "message": message.model_dump(),
+        "candidate_label": candidate_label,
+    }
+    res, raw = await pc2.complete_json(
+        PC2_VERIFY_ACTION_PROMPT, payload, "verify_action", VERIFY_ACTION_SCHEMA, VerifyActionResult
+    )
+    if verbose:
+        log.info("PC2 2차 검증 응답 [%s]: %s", message.id, raw)
+    return res
 
 
 # ====================================================================== 묶음 파이프라인
