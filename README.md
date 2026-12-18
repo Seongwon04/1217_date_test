@@ -36,6 +36,7 @@ Python 3.12, 의존성은 `httpx`, `pydantic`(v2)만 사용합니다. 시간대�
 | `prompts.py` | PC1/PC2 시스템 프롬프트 |
 | `llm.py` | OpenAI 호환 클라이언트(재시도, `<think>`/펜스 제거, 검증) |
 | `batcher.py` | 20초 묶음 처리(묶음 모드) |
+| `translator.py` | 채팅 메시지 번역(별도 대기열, 결과 JSONL 기록) |
 | `realtime.py` | 실시간 모드: 일정 스레드, 초안 카드, 확정 타이머 |
 | `webui.py` | 로컬 웹 서버(표준 라이브러리, 127.0.0.1 전용) |
 | `static/index.html` | 웹 화면: 채팅 입력창 + 카드 |
@@ -94,6 +95,8 @@ python main.py --pc1-url http://192.168.0.11:8081/v1 --pc2-url http://192.168.0.
 | `--demo` | 예시 대화를 넣고 바로 처리한 뒤 종료(`--web` 과 함께면 계속 실행) |
 | `--web` | 로컬 웹 화면 켜기(채팅 입력창 + 카드) |
 | `--port` | 웹 화면 포트(기본 8000) |
+| `--translate pc1\|pc2\|off` | 번역에 쓸 서버(기본 `pc1`) / `off` 는 번역 끔 |
+| `--lang 언어` | 번역할 언어(기본 `English`) |
 
 ### 입력과 명령어
 
@@ -136,6 +139,10 @@ API 키를 적는다면 `.env` 를 git 등에 올리지 않도록 주의하세�
 | `MAX_BATCH_SECONDS` | 180 |
 | `WEB_PORT` | 8000 |
 | `CONTEXT_SIZE` | 5 (실시간: 최근 메시지 수 / 묶음: 직전 묶음에서 가져올 수) |
+| `TRANSLATE_BACKEND` | `pc1` (`pc2`, `off` 가능) |
+| `TRANSLATE_TARGET_LANG` | `English` |
+| `TRANSLATE_CONTEXT` | 3 (번역 참고용 직전 메시지 수) |
+| `TRANSLATE_LOG` | `translations.jsonl` (빈 값이면 기록 안 함) |
 
 PowerShell 예: `$env:PC2_MODEL = "qwen4-35b-a3b"; python main.py`
 
@@ -199,3 +206,34 @@ python main.py --web
 - 터미널 입력(`/flush`, `/quit` 포함)도 그대로 쓸 수 있고, 터미널에는 카드가 한 줄 요약으로 출력됩니다.
 - 새로고침하거나 연결이 끊겼다 다시 붙어도 지금까지의 메시지와 카드를 다시 불러옵니다.
   (프로그램을 끄면 기록은 사라집니다.)
+
+## 번역 (v3)
+
+채팅 메시지마다 원문 언어를 자동으로 감지해 `TRANSLATE_TARGET_LANG`(기본 `English`)으로 번역합니다.
+분류/추출과는 별도 대기열에서 돌기 때문에 번역이 느리거나 실패해도 일정 카드는 영향을 받지 않습니다.
+웹 화면에서는 메시지 아래에 번역문과 `원문 언어 → 대상 언어 · 서버 · 소요 시간` 이 표시되고,
+이미 대상 언어인 메시지는 번역을 표시하지 않습니다.
+
+```
+python main.py --web                          # PC1(Qwen3.5-4B) 로 번역 (v3 기본)
+python main.py --web --translate pc2          # PC2(Qwen4-35B-A3B) 로 번역
+python main.py --web --lang 日本語             # 일본어로 번역
+```
+
+### 모델 비교
+
+두 백엔드는 같은 프롬프트(`prompts.TRANSLATE_SYSTEM_PROMPT`), 스키마, context(직전 3개)를 쓰고
+서버만 다릅니다. 번역 결과는 `translations.jsonl` 에 한 줄씩 쌓입니다.
+
+```json
+{"ts": "...", "backend": "pc1", "model": "qwen3.5-4b", "target_lang": "English", "elapsed_ms": 412,
+ "message_id": "m3", "sender": "지영", "text": "20일에 정기회의 하는 거 맞죠?", "status": "done",
+ "source_lang": "ko", "same_language": false, "translation": "..."}
+```
+
+같은 대화를 `--translate pc1` 과 `--translate pc2` 로 각각 넣고 `backend` 별로 `text` 가 같은 줄끼리
+비교하면 됩니다.
+
+- `elapsed_ms` 는 서버 대기 시간까지 포함한 전체 응답 시간입니다. PC1 은 같은 llama-server 에서
+  분류도 처리하므로, `-np`(병렬 슬롯)가 1 이면 분류와 번역이 서로 기다립니다.
+- PC1 과 PC2 는 하드웨어가 다르므로 속도는 품질과 따로 보세요.

@@ -102,3 +102,26 @@ EXTRACT_SCHEMA: dict = {
     ],
     "additionalProperties": False,
 }
+
+
+# ---------------------------------------------------------------- 번역
+
+
+class TranslateResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    source_lang: str
+    same_language: bool
+    translation: str
+
+
+TRANSLATE_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "source_lang": {"type": "string"},
+        "same_language": {"type": "boolean"},
+        "translation": {"type": "string"},
+    },
+    "required": ["source_lang", "same_language", "translation"],
+    "additionalProperties": False,
+}

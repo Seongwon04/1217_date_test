@@ -59,12 +59,14 @@ class WebUITests(unittest.IsolatedAsyncioTestCase):
     async def test_state_snapshot(self):
         self.hub.add_message(ChatMessage(id="m1", sender="민수", ts="t", text="안녕"))
         self.hub.set_status("m1", "chat")
+        self.hub.set_translation("m1", {"status": "done", "translation": "Hi"})
         self.hub.add_card(CARD)
         self.hub.add_card({**CARD, "revision": 2, "status": "pending_approval"})
         s = (await self.client.get("/api/state")).json()
         self.assertEqual(s["info"]["mode"], "realtime")
         self.assertEqual([m["id"] for m in s["messages"]], ["m1"])
         self.assertEqual(s["statuses"], {"m1": "chat"})
+        self.assertEqual(s["translations"]["m1"]["translation"], "Hi")
         self.assertEqual(len(s["cards"]), 1)  # 같은 card_id 는 최신 revision 하나
         self.assertEqual(s["cards"][0]["revision"], 2)
 

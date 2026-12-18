@@ -60,6 +60,10 @@
   .tag.schedule { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
   .tag.classifying { color: var(--draft); background: var(--draft-soft); }
   .tag.error { color: var(--warn); background: var(--warn-soft); }
+  .tr { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 13px; line-height: 1.45; color: #374151; white-space: pre-wrap; word-break: break-word; }
+  .tr-meta { display: block; font-size: 11px; color: var(--faint); margin-bottom: 1px; }
+  .tr.pending { color: var(--faint); }
+  .tr.error { color: var(--warn); }
   .empty { color: var(--faint); text-align: center; padding: 32px 12px; line-height: 1.6; }
 
   form#composer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
@@ -130,6 +134,7 @@
 <header>
   <h1>일정 추출 테스트</h1>
   <span class="pill" id="mode">-</span>
+  <span class="pill" id="translate" hidden></span>
   <div class="conn"><span class="dot" id="dot"></span><span id="conn-text">연결 중…</span></div>
 </header>
 
@@ -167,6 +172,7 @@ const $ = (id) => document.getElementById(id);
 const messages = new Map();   // id → element
 const cards = new Map();      // card_id → { card, el }
 const statuses = {};
+const translations = {};
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -208,6 +214,7 @@ function addMessage(m) {
   list.append(box);
   messages.set(m.id, box);
   if (statuses[m.id]) setStatus(m.id, statuses[m.id]);
+  if (translations[m.id]) setTranslation(m.id, translations[m.id]);
   if (nearBottom) list.scrollTop = list.scrollHeight;
 }
 function setStatus(id, status) {
@@ -218,6 +225,27 @@ function setStatus(id, status) {
   tag.hidden = false;
   tag.className = `tag ${status}`;
   tag.textContent = MSG_STATUS[status] || status;
+}
+function setTranslation(id, t) {
+  translations[id] = t;
+  const box = messages.get(id);
+  if (!box) return;
+  box.querySelector(".tr")?.remove();
+  if (t.status === "done" && t.same_language) return;  // 이미 번역할 언어면 표시하지 않음
+  const tr = el("div", "tr");
+  const backend = (t.backend || "").toUpperCase();
+  if (t.status === "translating") {
+    tr.classList.add("pending");
+    tr.textContent = `${backend} 번역 중…`;
+  } else if (t.status === "error") {
+    tr.classList.add("error");
+    tr.append(el("span", "tr-meta", `${backend} · ${t.elapsed_ms}ms`), "번역 실패");
+    tr.title = t.error || "";
+  } else {
+    const meta = `${t.source_lang} → ${t.target_lang} · ${backend} · ${t.elapsed_ms}ms`;
+    tr.append(el("span", "tr-meta", meta), t.translation);
+  }
+  box.append(tr);
 }
 function highlight(ids, on) {
   for (const id of ids || []) messages.get(id)?.classList.toggle("hl", on);
@@ -303,9 +331,12 @@ async function loadState() {
   const s = await r.json();
   const mode = s.info?.mode === "batch" ? "묶음 모드" : "실시간 모드";
   $("mode").textContent = s.info?.detail ? `${mode} · ${s.info.detail}` : mode;
+  if (s.info?.translate) { $("translate").hidden = false; $("translate").textContent = `번역 ${s.info.translate}`; }
+  Object.assign(translations, s.translations || {});
   Object.assign(statuses, s.statuses || {});
   for (const m of s.messages || []) addMessage(m);
   for (const [id, st] of Object.entries(s.statuses || {})) setStatus(id, st);
+  for (const [id, t] of Object.entries(s.translations || {})) setTranslation(id, t);
   for (const c of s.cards || []) upsertCard(c, false);
 }
 function setConn(on) {
@@ -316,6 +347,7 @@ function connect() {
   const es = new EventSource("/events");
   es.addEventListener("message", (e) => addMessage(JSON.parse(e.data)));
   es.addEventListener("status", (e) => { const d = JSON.parse(e.data); setStatus(d.id, d.status); });
+  es.addEventListener("translation", (e) => { const d = JSON.parse(e.data); setTranslation(d.id, d); });
   es.addEventListener("card", (e) => upsertCard(JSON.parse(e.data)));
   es.onopen = () => { setConn(true); loadState().catch(() => {}); };
   es.onerror = () => setConn(false);

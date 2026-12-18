@@ -4,6 +4,7 @@
 명령어: /flush (묶음: 즉시 처리 / 실시간: 초안 즉시 확정), /quit 또는 EOF (남은 것 처리 후 종료)
 모드: --mode realtime (기본, 메시지마다 처리) | --mode batch (20초 묶음)
 웹: --web 을 붙이면 http://127.0.0.1:8000 에서 채팅 입력창과 카드를 볼 수 있다(터미널 입력도 계속 가능).
+번역: --translate pc1|pc2|off (기본 pc1), --lang 번역할 언어(기본 English)
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from llm import LLMClient
 from pipeline import Pipeline, run_worker
 from realtime import RealtimePipeline
 from schemas import ChatMessage
+from translator import BACKENDS, Translator
 from webui import WebHub, WebServer
 
 log = logging.getLogger("main")
@@ -85,6 +87,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="예시 대화를 넣고 처리한 뒤 종료(--web 과 함께 쓰면 종료하지 않음)")
     p.add_argument("--web", action="store_true", help="로컬 웹 화면에 채팅 입력창과 카드 표시")
     p.add_argument("--port", type=int, help="웹 화면 포트(기본 8000)")
+    p.add_argument("--translate", choices=BACKENDS,
+                   help="채팅 메시지 번역에 쓸 서버(기본 pc1) / off: 번역 끔")
+    p.add_argument("--lang", help="번역할 언어(기본 English)")
     return p.parse_args(argv)
 
 
@@ -106,7 +111,23 @@ def build_settings(args: argparse.Namespace) -> Settings:
         s.pc2_model = args.pc2_model
     if args.port is not None:
         s.web_port = args.port
+    if args.translate:
+        s.translate_backend = args.translate
+    if args.lang:
+        s.translate_target_lang = args.lang
+    if s.translate_backend not in BACKENDS:
+        raise SystemExit(f"알 수 없는 번역 백엔드: {s.translate_backend} (pc1, pc2, off)")
     return s
+
+
+def make_translator(s: Settings, pc1: LLMClient, pc2: LLMClient, on_result,
+                    verbose: bool) -> Translator | None:
+    if s.translate_backend == "off":
+        return None
+    client = pc1 if s.translate_backend == "pc1" else pc2
+    return Translator(client, on_result, backend=s.translate_backend,
+                      target_lang=s.translate_target_lang, context_size=s.translate_context,
+                      log_path=s.translate_log, verbose=verbose)
 
 
 class BatchRunner:
@@ -232,13 +253,25 @@ async def amain(args: argparse.Namespace) -> None:
             runner = make_runner(s, pc1, pc2, args.verbose)
         factory = MessageFactory()
 
+        translator = make_translator(
+            s, pc1, pc2, hub.set_translation if hub is not None else (lambda _id, _r: None),
+            args.verbose)
+        if translator is not None:
+            translator.start()
+            log.info("번역: %s → %s (기록: %s)", translator.client.name, s.translate_target_lang,
+                     s.translate_log or "끔")
+
         def submit(msg: ChatMessage) -> None:
             if hub is not None:
                 hub.add_message(msg)
             runner.add(msg)
+            if translator is not None:
+                translator.submit(msg)
 
         if hub is not None:
-            hub.info = {"mode": runner.mode, "detail": runner.describe.split(", ", 1)[-1]}
+            hub.info = {"mode": runner.mode, "detail": runner.describe.split(", ", 1)[-1],
+                        "translate": (f"{s.translate_backend.upper()} → {s.translate_target_lang}"
+                                      if translator is not None else None)}
             server = WebServer(hub, lambda sender, text: submit(factory.make_from(sender, text)),
                                port=s.web_port)
             try:
@@ -258,6 +291,8 @@ async def amain(args: argparse.Namespace) -> None:
                 await input_loop(runner, factory, submit, runner.describe, web=hub is not None)
             # 남은 메시지를 처리하고 종료한다.
             await runner.close()
+            if translator is not None:
+                await translator.close()
         finally:
             if server is not None:
                 await server.close()

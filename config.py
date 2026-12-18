@@ -86,6 +86,13 @@ class Settings:
 
     web_port: int = 8000
 
+    # 번역: 채팅 메시지를 TRANSLATE_TARGET_LANG 으로 번역한다(원문 언어는 자동 감지).
+    # pc1 / pc2 / off. 모델 비교용으로 같은 코드·프롬프트에서 백엔드만 바꾼다.
+    translate_backend: str = "pc1"
+    translate_target_lang: str = "English"
+    translate_context: int = 3  # 번역 참고용으로 함께 보낼 직전 메시지 수
+    translate_log: str | None = "translations.jsonl"  # 비교용 기록(빈 값이면 끔)
+
     @classmethod
     def from_env(cls, env_file: str | os.PathLike | None = DEFAULT_ENV_FILE) -> "Settings":
         if env_file is not None:
@@ -110,4 +117,11 @@ class Settings:
             max_batch_seconds=_float("MAX_BATCH_SECONDS", d.max_batch_seconds),
             context_size=_int("CONTEXT_SIZE", d.context_size),
             web_port=_int("WEB_PORT", d.web_port),
+            translate_backend=(_str("TRANSLATE_BACKEND", d.translate_backend)
+                               or d.translate_backend).lower(),
+            translate_target_lang=_str("TRANSLATE_TARGET_LANG", d.translate_target_lang)
+            or d.translate_target_lang,
+            translate_context=_int("TRANSLATE_CONTEXT", d.translate_context),
+            # 빈 값(TRANSLATE_LOG=)이면 기록을 끈다.
+            translate_log=os.environ.get("TRANSLATE_LOG", d.translate_log) or None,
         )

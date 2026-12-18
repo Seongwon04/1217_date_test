@@ -6,7 +6,7 @@
 - GET  /             화면(static/index.html)
 - GET  /api/state    지금까지의 메시지·카드·메시지 상태(새로고침/재접속 때 사용)
 - POST /api/messages {"sender": "...", "text": "..."} → 채팅 입력
-- GET  /events       SSE(Server-Sent Events): message / status / card 이벤트를 실시간 전송
+- GET  /events       SSE(Server-Sent Events): message / status / translation / card 이벤트를 실시간 전송
 """
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ class WebHub:
         self.info = info or {}
         self.messages: list[dict] = []
         self.statuses: dict[str, str] = {}
+        self.translations: dict[str, dict] = {}  # message_id → 번역 결과(진행 상태 포함)
         self.cards: dict[str, dict] = {}  # card_id → 최신 revision
         self._clients: set[asyncio.Queue] = set()
 
@@ -51,6 +52,10 @@ class WebHub:
         self.statuses[message_id] = status
         self._publish("status", {"id": message_id, "status": status})
 
+    def set_translation(self, message_id: str, result: dict) -> None:
+        self.translations[message_id] = result
+        self._publish("translation", {"id": message_id, **result})
+
     def add_card(self, card: dict) -> None:
         self.cards[card["card_id"]] = card
         self._publish("card", card)
@@ -60,6 +65,7 @@ class WebHub:
             "info": self.info,
             "messages": self.messages,
             "statuses": self.statuses,
+            "translations": self.translations,
             "cards": list(self.cards.values()),
         }
 
