@@ -95,7 +95,7 @@ python main.py --pc1-url http://192.168.0.11:8081/v1 --pc2-url http://192.168.0.
 | `--demo` | 예시 대화를 넣고 바로 처리한 뒤 종료(`--web` 과 함께면 계속 실행) |
 | `--web` | 로컬 웹 화면 켜기(채팅 입력창 + 카드) |
 | `--port` | 웹 화면 포트(기본 8000) |
-| `--translate pc1\|pc2\|off` | 번역에 쓸 서버(기본 `pc1`) / `off` 는 번역 끔 |
+| `--translate pc1\|pc2\|off` | 번역에 쓸 서버(기본 `pc2`) / `off` 는 번역 끔 |
 | `--lang 언어` | 번역할 언어(기본 `English`) |
 
 ### 입력과 명령어
@@ -139,7 +139,7 @@ API 키를 적는다면 `.env` 를 git 등에 올리지 않도록 주의하세�
 | `MAX_BATCH_SECONDS` | 180 |
 | `WEB_PORT` | 8000 |
 | `CONTEXT_SIZE` | 5 (실시간: 최근 메시지 수 / 묶음: 직전 묶음에서 가져올 수) |
-| `TRANSLATE_BACKEND` | `pc1` (`pc2`, `off` 가능) |
+| `TRANSLATE_BACKEND` | `pc2` (`pc1`, `off` 가능) |
 | `TRANSLATE_TARGET_LANG` | `English` |
 | `TRANSLATE_CONTEXT` | 3 (번역 참고용 직전 메시지 수) |
 | `TRANSLATE_LOG` | `translations.jsonl` (빈 값이면 기록 안 함) |
@@ -207,7 +207,7 @@ python main.py --web
 - 새로고침하거나 연결이 끊겼다 다시 붙어도 지금까지의 메시지와 카드를 다시 불러옵니다.
   (프로그램을 끄면 기록은 사라집니다.)
 
-## 번역 (v3)
+## 번역 (v4)
 
 채팅 메시지마다 원문 언어를 자동으로 감지해 `TRANSLATE_TARGET_LANG`(기본 `English`)으로 번역합니다.
 분류/추출과는 별도 대기열에서 돌기 때문에 번역이 느리거나 실패해도 일정 카드는 영향을 받지 않습니다.
@@ -215,8 +215,8 @@ python main.py --web
 이미 대상 언어인 메시지는 번역을 표시하지 않습니다.
 
 ```
-python main.py --web                          # PC1(Qwen3.5-4B) 로 번역 (v3 기본)
-python main.py --web --translate pc2          # PC2(Qwen4-35B-A3B) 로 번역
+python main.py --web                          # PC2(Qwen4-35B-A3B) 로 번역 (v4 기본)
+python main.py --web --translate pc1          # PC1(Qwen3.5-4B) 로 번역 (v3 방식)
 python main.py --web --lang 日本語             # 일본어로 번역
 ```
 

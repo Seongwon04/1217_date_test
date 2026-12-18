@@ -112,11 +112,11 @@ class SettingsTests(unittest.TestCase):
         pc2 = LLMClient("http://pc2.test/v1", "b", name="PC2")
         noop = lambda _i, _r: None  # noqa: E731
         s = build_settings(parse_args([]))
-        self.assertEqual(s.translate_backend, "pc1")  # v3 기본값
-        self.assertIs(make_translator(s, pc1, pc2, noop, False).client, pc1)
-        s = build_settings(parse_args(["--translate", "pc2", "--lang", "日本語"]))
+        self.assertEqual(s.translate_backend, "pc2")  # v4 기본값
+        self.assertIs(make_translator(s, pc1, pc2, noop, False).client, pc2)
+        s = build_settings(parse_args(["--translate", "pc1", "--lang", "日本語"]))
         t = make_translator(s, pc1, pc2, noop, False)
-        self.assertIs(t.client, pc2)
+        self.assertIs(t.client, pc1)
         self.assertEqual(t.target_lang, "日本語")
         s = build_settings(parse_args(["--translate", "off"]))
         self.assertIsNone(make_translator(s, pc1, pc2, noop, False))

@@ -88,7 +88,7 @@ class Settings:
 
     # 번역: 채팅 메시지를 TRANSLATE_TARGET_LANG 으로 번역한다(원문 언어는 자동 감지).
     # pc1 / pc2 / off. 모델 비교용으로 같은 코드·프롬프트에서 백엔드만 바꾼다.
-    translate_backend: str = "pc1"
+    translate_backend: str = "pc2"
     translate_target_lang: str = "English"
     translate_context: int = 3  # 번역 참고용으로 함께 보낼 직전 메시지 수
     translate_log: str | None = "translations.jsonl"  # 비교용 기록(빈 값이면 끔)

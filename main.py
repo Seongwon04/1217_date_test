@@ -4,7 +4,7 @@
 명령어: /flush (묶음: 즉시 처리 / 실시간: 초안 즉시 확정), /quit 또는 EOF (남은 것 처리 후 종료)
 모드: --mode realtime (기본, 메시지마다 처리) | --mode batch (20초 묶음)
 웹: --web 을 붙이면 http://127.0.0.1:8000 에서 채팅 입력창과 카드를 볼 수 있다(터미널 입력도 계속 가능).
-번역: --translate pc1|pc2|off (기본 pc1), --lang 번역할 언어(기본 English)
+번역: --translate pc1|pc2|off (기본 pc2), --lang 번역할 언어(기본 English)
 """
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--web", action="store_true", help="로컬 웹 화면에 채팅 입력창과 카드 표시")
     p.add_argument("--port", type=int, help="웹 화면 포트(기본 8000)")
     p.add_argument("--translate", choices=BACKENDS,
-                   help="채팅 메시지 번역에 쓸 서버(기본 pc1) / off: 번역 끔")
+                   help="채팅 메시지 번역에 쓸 서버(기본 pc2) / off: 번역 끔")
     p.add_argument("--lang", help="번역할 언어(기본 English)")
     return p.parse_args(argv)
 
